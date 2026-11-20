@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Verificación de identidad | GO PARCE</title>
+  <link rel="stylesheet" href="tema.css">
+  <style>
+    .pagina { width: min(100%, 900px); margin: auto; padding: clamp(14px, 4vw, 32px); }
+    .card { background: #fff; padding: 16px; margin: 12px 0; }
+    button { min-height: 44px; padding: 8px 14px; cursor: pointer; }
+    .acciones { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .foto { max-width: 100%; max-height: 65vh; border-radius: 10px; }
+    textarea { width: 100%; display: block; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <main class="pagina">
+    <a href="admin-moderacion.html">Volver a Moderación de contenido</a>
+    <h1>Verificación de identidad</h1>
+    <p>Compara el nombre y número del documento con los datos de la cuenta. Si la foto no permite comprobarlos, pide una nueva.</p>
+    <button type="button" id="refrescar">Actualizar solicitudes</button>
+    <p id="estado" role="status">Cargando solicitudes…</p>
+    <section id="revision" class="card" aria-labelledby="titulo" hidden>
+      <h2 id="titulo" tabindex="-1">Revisar documento</h2>
+      <p id="datos"></p>
+      <img id="foto" class="foto" alt="Foto del documento enviado" hidden>
+      <p id="error" class="error" role="alert"></p>
+      <form id="decision" method="post" hidden>
+        <label for="motivo">Motivo si solicitas otra foto</label>
+        <textarea id="motivo" maxlength="300" placeholder="Ejemplo: el número del documento no se alcanza a leer"></textarea>
+        <div class="acciones">
+          <button type="submit" value="aprobada">Aprobar documento</button>
+          <button type="submit" value="rechazada">Pedir otra foto</button>
+        </div>
+      </form>
+      <div class="acciones"><button id="cerrar" type="button">Cerrar documento</button></div>
+    </section>
+    <div id="lista"></div>
+    <nav class="admin-pagination" aria-label="Páginas de solicitudes de identidad"><button type="button" id="identidadAnterior" disabled>Anterior</button><p id="identidadPagina" role="status" aria-live="polite"></p><button type="button" id="identidadSiguiente" disabled>Siguiente</button></nav>
+  </main>
+  <script src="api-panel.js"></script>
+<script>
+    const API = API_PANEL;
+    const token = sessionStorage.getItem("goParceAdminToken");
+    const buscar = id => document.getElementById(id);
+    const estado = buscar("estado");
+    const lista = buscar("lista");
+    const revision = buscar("revision");
+    const foto = buscar("foto");
+    const decision = buscar("decision");
+    const error = buscar("error");
+    const refrescar = buscar("refrescar");
+    const cerrar = buscar("cerrar");
+    const motivo = buscar("motivo");
+    let urlFoto;
+    let actual;
+    let cargandoFoto;
+    let resolviendo = false;
+    let cargandoLista = false, paginaActual = 1, totalPaginas = 1;
+    const anteriorPagina = buscar("identidadAnterior"), siguientePagina = buscar("identidadSiguiente");
+    function controlesPagina() {
+      anteriorPagina.disabled = cargandoLista || resolviendo || paginaActual <= 1;
+      siguientePagina.disabled = cargandoLista || resolviendo || paginaActual >= totalPaginas;
+      refrescar.disabled = cargandoLista || resolviendo;
+    }
+
+    function cabeceras() { return { Authorization: "Bearer " + token }; }
+
+    async function peticion(ruta, opciones = {}) {
+      const respuesta = await fetch(API + "/admin/identidad" + ruta, {
+        ...opciones, headers: { ...cabeceras(), ...opciones.headers }
+      });
+      if (respuesta.status === 401) {
+        location.replace("admin-login.html");
+        throw new Error("Tu sesión terminó.");
+      }
+      if (respuesta.status === 403) throw new Error("No tienes permiso para revisar documentos.");
+      if (!respuesta.ok) {
+        const datos = await respuesta.json().catch(() => ({}));
+        throw new Error(datos.error || "No pudimos completar la solicitud. Intenta de nuevo.");
+      }
+      return respuesta;
+    }
+
+    function cerrarFoto() {
+      if (cargandoFoto) cargandoFoto.abort();
+      cargandoFoto = undefined;
+      if (urlFoto) URL.revokeObjectURL(urlFoto);
+      urlFoto = undefined;
+      foto.removeAttribute("src");
+      foto.hidden = true;
+      decision.hidden = true;
+      revision.hidden = true;
+      motivo.value = "";
+      error.textContent = "";
+      actual = undefined;
+    }
+
+    function elemento(etiqueta, texto) {
+      const nodo = document.createElement(etiqueta);
+      nodo.textContent = texto;
+      return nodo;
+    }
+
+    async function cargar(mensaje = "", paginaSolicitada = 1) {
+      if (cargandoLista) return false;
+      const paginaAnterior = paginaActual;
+      cargandoLista = true; controlesPagina();
+      cerrarFoto();
+      refrescar.disabled = true;
+      const botonesAnteriores = Array.from(lista.querySelectorAll("button")).map(b => [b, b.disabled]);
+      botonesAnteriores.forEach(([b]) => { b.disabled = true; });
+      estado.textContent = "Cargando solicitudes…";
+      try {
+        let parametros = new URLSearchParams({ paginado: "1", pagina: String(paginaSolicitada), tamano: "50" });
+        let datos = await (await peticion("?" + parametros)).json();
+        if (paginaSolicitada > datos.totalPaginas && datos.totalPaginas > 0) {
+          parametros.set("pagina", String(datos.totalPaginas));
+          datos = await (await peticion("?" + parametros)).json();
+        }
+        if (!Array.isArray(datos.solicitudes) || !Number.isInteger(datos.total) || !Number.isInteger(datos.pagina) || !Number.isInteger(datos.totalPaginas)) throw Error("No pudimos interpretar la lista de solicitudes.");
+        const pendientes = datos.solicitudes;
+        paginaActual = datos.pagina; totalPaginas = datos.totalPaginas;
+        buscar("identidadPagina").textContent = datos.total ? "Página " + paginaActual + " de " + totalPaginas + " · " + pendientes.length + " en esta página · " + datos.total + " pendientes en total" : "No hay solicitudes pendientes.";
+        lista.replaceChildren();
+        estado.textContent = [mensaje, datos.total ? datos.total + " solicitudes en revisión." : "No hay solicitudes pendientes."]
+          .filter(Boolean).join(" ");
+        for (const cuenta of pendientes) {
+          const tarjeta = elemento("article", "");
+          tarjeta.className = "card";
+          const boton = elemento("button", "Revisar documento");
+          boton.type = "button";
+          boton.addEventListener("click", () => { if (!resolviendo && !cargandoLista) ver(cuenta); });
+          const enviada = new Date(cuenta.enviadaEn).toLocaleString("es-CO", { timeZone: "America/Bogota" });
+          tarjeta.append(elemento("h2", cuenta.entidad), elemento("p", cuenta.nombre + " " + cuenta.apellido + " · " + enviada), boton);
+          lista.append(tarjeta);
+        }
+        if (paginaActual !== paginaAnterior || mensaje) {
+          const destino = mensaje ? estado : lista.querySelector("h2") || estado;
+          destino.tabIndex = -1; destino.focus(); destino.scrollIntoView?.({ block: "start" });
+        }
+        return true;
+      } catch (e) {
+        estado.textContent = e.message || "No pudimos cargar las solicitudes.";
+        return false;
+      } finally {
+        cargandoLista = false;
+        botonesAnteriores.forEach(([b, deshabilitado]) => { b.disabled = deshabilitado; });
+        controlesPagina();
+      }
+    }
+
+    function ruta(cuenta) { return "/" + encodeURIComponent(cuenta._id) + "/" + encodeURIComponent(cuenta.revision); }
+
+    async function ver(cuenta) {
+      cerrarFoto();
+      actual = cuenta;
+      revision.hidden = false;
+      buscar("titulo").focus();
+      buscar("datos").textContent = cuenta.nombre + " " + cuenta.apellido + " · Documento " + cuenta.cedula;
+      error.textContent = "Abriendo la foto…";
+      const controlador = new AbortController();
+      cargandoFoto = controlador;
+      try {
+        const respuesta = await peticion(ruta(cuenta) + "/foto", { signal: controlador.signal });
+        const archivo = await respuesta.blob();
+        if (controlador.signal.aborted) return;
+        urlFoto = URL.createObjectURL(archivo);
+        foto.src = urlFoto;
+        await foto.decode();
+        if (controlador.signal.aborted) return;
+        foto.hidden = false;
+        decision.hidden = false;
+        error.textContent = "";
+      } catch (e) {
+        if (!controlador.signal.aborted) error.textContent = "No se pudo abrir la foto. Actualiza la lista.";
+      }
+    }
+
+    decision.addEventListener("submit", async evento => {
+      evento.preventDefault();
+      if (!actual || resolviendo || !evento.submitter) return;
+      const estadoDecision = evento.submitter.value;
+      if (estadoDecision === "rechazada" && !motivo.value.trim()) {
+        error.textContent = "Escribe el motivo para que la persona pueda corregir la foto.";
+        motivo.focus();
+        return;
+      }
+      resolviendo = cerrar.disabled = refrescar.disabled = true;
+      controlesPagina();
+      for (const boton of decision.querySelectorAll("button")) boton.disabled = true;
+      error.textContent = "";
+      try {
+        await peticion(ruta(actual), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ estado: estadoDecision, motivo: motivo.value.trim() })
+        });
+        if (!await cargar(estadoDecision === "aprobada" ? "Documento aprobado." : "Se solicitó una nueva foto.")) estado.textContent = "Decisión guardada. No se pudo actualizar la lista; reintenta con Actualizar solicitudes.";
+      } catch (e) {
+        error.textContent = e.message || "No pudimos guardar la decisión.";
+      } finally {
+        resolviendo = cerrar.disabled = refrescar.disabled = false;
+        controlesPagina();
+        for (const boton of decision.querySelectorAll("button")) boton.disabled = false;
+      }
+    });
+
+    cerrar.addEventListener("click", cerrarFoto);
+    refrescar.addEventListener("click", () => cargar());
+    anteriorPagina.addEventListener("click", () => { if (!anteriorPagina.disabled) cargar("", paginaActual - 1); });
+    siguientePagina.addEventListener("click", () => { if (!siguientePagina.disabled) cargar("", paginaActual + 1); });
+    window.addEventListener("pagehide", cerrarFoto);
+    if (token) cargar();
+    else location.replace("admin-login.html");
+  </script>
+</body>
+</html>

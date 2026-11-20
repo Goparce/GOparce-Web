@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 
-<html>
+<html lang="es">
 <head>
-  <title>Crear Evento</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Eventos | GO PARCE</title>
 
   <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCwsJ88IFnvM2Vj_a_fEaunsJosmRRX6to"></script>
 
@@ -71,60 +73,64 @@
       cursor: pointer;
     }
 
-    .subcats { display:none; }
+    .subcats[hidden] { display: none; }
 
   </style>
 
+  <link rel="stylesheet" href="tema.css">
 </head>
 
-<body>
+<body class="event-page" data-mode="list">
+<div class="corner-back-wrap">
+  <button class="corner-back" type="button" onclick="volver()" aria-label="Volver al panel" title="Volver al panel"><span aria-hidden="true">←</span></button>
+  <span class="corner-back-label" aria-hidden="true">Volver al panel</span>
+</div>
 
-<div class="formulario">
+<main class="event-editor" id="editorEvento" hidden>
+<section class="formulario" aria-labelledby="tituloFormularioEvento">
 
-<h2>Crear Evento</h2>
+<div class="event-form-heading form-group-wide"><div><p class="event-panel-kicker">NUEVA PUBLICACIÓN</p><h2 id="tituloFormularioEvento">Crear evento</h2><button class="btn-secondary" id="descartarCopiaEvento" type="button" hidden>Descartar copia</button></div><button class="btn-secondary" id="btnVolverEventos" type="button">Volver a Mis eventos</button></div>
 
-<button onclick="volver()">← Volver</button>
+<div class="form-group form-group-wide">
+<label for="titulo">Título</label>
+<input id="titulo" placeholder="Ej.: Festival gastronómico" oninput="previewEvento()" maxlength="90" required>
+</div>
 
-<hr>
-
-<div class="form-group">
-<label>Título:</label>
-<input id="titulo" placeholder="Ej: Festival gastronómico" oninput="previewEvento()">
+<div class="form-group form-group-wide">
+<label for="descripcion">Descripción</label>
+<textarea id="descripcion" placeholder="Describe tu evento" oninput="previewEvento()" maxlength="1200"></textarea>
 </div>
 
 <div class="form-group">
-<label>Descripción:</label>
-<input id="descripcion" placeholder="Describe tu evento" oninput="previewEvento()">
+<label for="fecha">Fecha de inicio</label>
+<input id="fecha" type="date" onchange="previewEvento()" required>
 </div>
 
 <div class="form-group">
-<label>Fecha inicio:</label>
-<input id="fecha" type="date" onchange="previewEvento()">
-</div>
-
-<div class="form-group">
-<label>Fecha fin:</label>
+<label for="fechaFin">Fecha de fin</label>
 <input id="fechaFin" type="date" onchange="previewEvento()">
 </div>
 
 <div class="form-group">
-<label>Hora:</label>
-<input id="hora" type="time">
+<label for="hora">Hora</label>
+<input id="hora" type="time" required>
 </div>
 
 <div class="form-group">
-<label>Tipo evento:</label>
+<label for="tipoEvento">Tipo de evento</label>
 <select id="tipoEvento">
 <option value="publico">Público</option>
 <option value="privado">Privado</option>
 </select>
 </div>
 
+<div class="form-group form-group-wide form-group-categories">
 <h3>Categorías</h3>
 <div id="categorias"></div>
+</div>
 
 <div class="form-group">
-<label>Costo:</label>
+<label for="tieneCosto">Costo</label>
 <select id="tieneCosto" onchange="toggleCosto()">
 <option value="no">Gratis</option>
 <option value="si">Tiene costo</option>
@@ -132,12 +138,12 @@
 </div>
 
 <div class="form-group" id="campoValor" style="display:none;">
-<label>Valor:</label>
-<input id="valor" placeholder="Ej: 10000">
+<label for="valor">Valor</label>
+<input id="valor" type="number" min="0" step="100" inputmode="numeric" placeholder="Ej.: 10000">
 </div>
 
 <div class="form-group">
-<label>Reserva:</label>
+<label for="reserva">¿Requiere reserva?</label>
 <select id="reserva" onchange="toggleReserva()">
 <option value="no">No</option>
 <option value="si">Sí</option>
@@ -145,148 +151,381 @@
 </div>
 
 <div class="form-group" id="campoCupos" style="display:none;">
-<label>Cupos:</label>
-<input id="cupos" maxlength="2">
+<label for="cupos">Cupos (máximo 99)</label>
+<input id="cupos" type="number" min="1" max="99" inputmode="numeric">
 </div>
 
-<div class="form-group">
-<label>Imagen:</label>
-<input type="file" id="imagen">
-</div>
+<div class="form-group form-group-wide publication-photo-picker"><label for="fotosEvento">Fotos del evento (máximo 4)</label><input id="fotosEvento" type="file" accept="image/jpeg,image/png,image/webp" multiple><p class="field-note">JPG, PNG o WebP; hasta 2 MB por foto. El plan puede establecer un máximo menor.</p><div id="vistaFotosEvento" class="publication-photo-previews"></div></div>
 
-<p id="coords">📍 Selecciona ubicación</p>
-<p id="direccion"></p>
+<div class="form-group form-group-wide event-location-tools"><label for="buscarDireccionEvento">Buscar dirección</label><div class="event-location-actions"><input id="buscarDireccionEvento" type="search" autocomplete="street-address" placeholder="Escribe una dirección"><button class="btn-secondary" id="btnBuscarDireccion" type="button">Buscar</button><button class="btn-secondary" id="btnMiUbicacion" type="button">Usar mi ubicación</button></div><p class="field-note">También puedes marcar el lugar directamente en el mapa.</p></div>
+<div class="form-group form-group-wide event-location-summary"><p id="coords" role="status" aria-live="polite">📍 Selecciona una ubicación</p><p id="direccion">Dirección pendiente</p></div>
+<div class="form-group form-group-wide" id="estadoFormularioEvento" role="alert" aria-live="assertive" hidden></div>
+<button class="event-publish" id="btnPublicarEvento" type="button" onclick="crearEvento()">Publicar evento</button>
 
-<button onclick="crearEvento()">Publicar</button>
+</section>
 
-<!-- PREVIEW -->
-
-<h3>Vista previa</h3>
-<div id="previewEvento"></div>
-
-</div>
+<aside class="event-preview-panel" aria-labelledby="tituloVistaPreviaEvento">
+  <p class="event-panel-kicker">ASÍ SE VERÁ</p>
+  <h2 id="tituloVistaPreviaEvento">Vista previa</h2>
+  <p class="field-note">La información se actualiza mientras completas el formulario.</p>
+  <div id="previewEvento"></div>
+</aside>
 
 <div id="mapa"></div>
+</main>
 
+<section class="event-results" id="eventos-publicados" aria-labelledby="tituloEventosPublicados">
+  <div class="event-list-heading"><div><p class="event-panel-kicker">GESTIÓN DE PUBLICACIONES</p><h1 id="tituloEventosPublicados">Mis eventos</h1><p class="field-note">Consulta fechas, estados e intereses. Abre cada evento para ver la información completa.</p></div><button class="event-publish" id="btnCrearEvento" type="button">Crear evento</button></div>
+  <div class="event-list-message" id="estadoListaEvento" role="status" aria-live="polite" hidden></div>
+  <p id="estadoCargaEventos" class="field-note" role="status" aria-live="polite"></p>
+  <button class="btn-secondary" id="actualizarListaEventos" type="button">Actualizar lista</button>
+  <dl class="eventos-resumen" aria-label="Resumen de tus eventos">
+    <div><dt>Total publicados</dt><dd id="cantidadEventos">—</dd></div>
+    <div><dt>En curso</dt><dd id="eventosEnCurso">—</dd></div>
+    <div><dt>Próximos</dt><dd id="eventosProximos">—</dd></div>
+    <div><dt>Finalizados</dt><dd id="eventosFinalizados">—</dd></div>
+  </dl>
+  <button class="btn-secondary" type="button" onclick="verAyudaEvento()">¿Necesitas ayuda con tu publicación?</button>
+  <div class="filter-bar">
+    <input id="buscarEvento" type="search" placeholder="Buscar código, título, descripción o categoría" aria-label="Buscar eventos">
+    <select id="filtroEstadoEvento" aria-label="Filtrar por estado"><option value="todos">Todos los estados</option><option value="Activo">Activos</option><option value="Próximo">Próximos</option><option value="Finalizado">Finalizados</option></select>
+  </div>
+  <div id="listaEventos" class="cards-grid" aria-live="polite"></div>
+</section>
+<dialog id="detalleEvento" class="gp-panel-dialog details-modal" role="dialog" aria-modal="true" aria-labelledby="detalleEventoTitulo" onclick="if(event.target===this)cerrarDetalleEvento()">
+  <div class="details-content evento-detalle-organizado"><button class="evento-cerrar" type="button" onclick="cerrarDetalleEvento()" aria-label="Cerrar detalle">✕</button><p id="mensajeGestionEvento" class="evento-mensaje" role="status"></p><div id="contenidoDetalleEvento"></div></div>
+</dialog>
+
+
+<dialog id="comentariosEventoGestion" class="gp-panel-dialog details-modal" aria-labelledby="tituloComentariosGestion">
+ <div class="details-content evento-detalle-organizado"><button class="evento-cerrar" type="button" onclick="cerrarComentariosEvento()" aria-label="Cerrar comentarios">✕</button>
+ <h2 id="tituloComentariosGestion">Comentarios</h2><p id="eventoComentariosNombre"></p><p id="estadoComentariosGestion" role="status"></p>
+ <div id="listaComentariosGestion"></div><button id="masComentariosGestion" class="btn-secondary" type="button" hidden>Cargar más</button></div>
+</dialog>
+<dialog id="visorFotoEvento" class="gp-panel-dialog details-modal" aria-label="Foto completa">
+ <div class="details-content evento-visor"><button class="evento-cerrar" type="button" onclick="GPDialogos.cerrar('visorFotoEvento')" aria-label="Cerrar foto">✕</button><img id="fotoEventoCompleta" alt="Foto del evento"></div>
+</dialog>
+<dialog id="ayudaEvento" class="gp-panel-dialog details-modal" aria-labelledby="tituloAyudaEvento"><div class="details-content evento-detalle-organizado"><button class="evento-cerrar" type="button" onclick="GPDialogos.cerrar('ayudaEvento')" aria-label="Cerrar ayuda">✕</button><h2 id="tituloAyudaEvento">Ayuda con tu publicación</h2><p>El canal de atención por WhatsApp estará disponible próximamente.</p><p>Conserva el código de tu evento para identificar tu publicación al solicitar ayuda.</p></div></dialog>
+
+<script src="publicaciones-fotos.js"></script>
+<script src="api-panel.js"></script>
+<script src="borradores-evento.js"></script>
+<script src="dialogos-panel.js"></script>
+<script src="fechas-estados.js"></script>
+<script src="estados-panel.js"></script>
+<script src="conexion-panel.js"></script>
+<script src="operaciones-panel.js"></script>
+<script src="eventos-publicados.js"></script>
 <script>
 
-const API = "http://localhost:3000";
-const user = JSON.parse(localStorage.getItem("usuario"));
+const API = API_PANEL;
+const TOKEN = localStorage.getItem("authToken");
+let user = JSON.parse(localStorage.getItem("usuario") || "null");
+if (Array.isArray(user)) user = user[0];
+if (!TOKEN || !user || !user._id || !["negocio", "organizacion"].includes(String(user.tipo || "").toLowerCase())) window.location.replace("login.html");
+GPFotosPublicacion.configurar("fotosEvento", "vistaFotosEvento");
+document.getElementById("fotosEvento").addEventListener("change", previewEvento);
 
-let map = new google.maps.Map(document.getElementById("mapa"), {
-  center: { lat: 4.7110, lng: -74.0721 },
-  zoom: 13
-});
+const ubicacionInicialEvento = { lat: 4.7110, lng: -74.0721 };
+let map, marker, geocoder, lat = null, lng = null, direccionTexto = "";
+function prepararMapaEvento() {
+  if (map) return true;
+  if (!window.google?.maps) {
+    const host = document.getElementById("mapa");
+    const texto = document.createElement("p");
+    texto.textContent = "No se pudo cargar el mapa. Tus eventos siguen disponibles. Reintenta para elegir la ubicación antes de publicar.";
+    const reintentar = document.createElement("button");
+    reintentar.type = "button"; reintentar.textContent = "Reintentar mapa";
+    reintentar.onclick = async () => {
+      if (reintentar.disabled) return;
+      reintentar.disabled = true;
+      if (!window.google?.maps) {
+        const original = document.querySelector('script[src^="https://maps.googleapis.com/maps/api/js"]');
+        if (original) {
+          const script = document.createElement("script"); script.src = original.src; script.async = true;
+          await new Promise(resolve => { script.onload = resolve; script.onerror = resolve; document.head.append(script); });
+          script.remove();
+        }
+      }
+      reintentar.disabled = false;
+      if (prepararMapaEvento()) mostrarEstadoFormulario("");
+    };
+    host.replaceChildren(texto, reintentar);
+    return false;
+  }
+  try {
+    map = new google.maps.Map(document.getElementById("mapa"), { center: ubicacionInicialEvento, zoom: 13 });
+    geocoder = new google.maps.Geocoder();
+    map.addListener("click", evento => seleccionarUbicacion(evento.latLng.toJSON()));
+    return true;
+  } catch (_) {
+    map = null;
+    mostrarEstadoFormulario("No pudimos iniciar el mapa. Puedes volver a la lista e intentarlo de nuevo.");
+    return false;
+  }
+}
 
-let marker, lat, lng, direccionTexto = "";
-
-map.addListener("click", (e) => {
-
-  lat = e.latLng.lat();
-  lng = e.latLng.lng();
-
-  if (marker) marker.setMap(null);
-
-  marker = new google.maps.Marker({
-    position: { lat, lng },
-    map: map
-  });
-
-  document.getElementById("coords").innerText =
-    `📍 Lat: ${lat.toFixed(5)} | Lng: ${lng.toFixed(5)}`;
-
-  const geocoder = new google.maps.Geocoder();
-
-  geocoder.geocode({ location: { lat, lng } }, (results, status) => {
-    if (status === "OK") {
-      direccionTexto = results[0].formatted_address;
-      document.getElementById("direccion").innerText = direccionTexto;
+function seleccionarUbicacion(posicion, direccion = "") {
+  if (!prepararMapaEvento()) return;
+  lat = Number(posicion.lat);
+  lng = Number(posicion.lng);
+  const punto = { lat, lng };
+  if (marker) { marker.setPosition(punto); marker.setMap(map); }
+  else marker = new google.maps.Marker({ position: punto, map });
+  map.panTo(punto);
+  if ((map.getZoom() || 0) < 15) map.setZoom(15);
+  document.getElementById("coords").textContent = "📍 Ubicación seleccionada";
+  direccionTexto = direccion;
+  document.getElementById("direccion").textContent = direccion || "Buscando dirección…";
+  previewEvento();
+  if (!direccion) geocoder.geocode({ location: punto }, (resultados, estado) => {
+    if (estado === "OK" && resultados && resultados[0]) {
+      direccionTexto = resultados[0].formatted_address;
+      document.getElementById("direccion").textContent = direccionTexto;
+    } else {
+      direccionTexto = "";
+      document.getElementById("direccion").textContent = "Dirección no disponible; el punto del mapa sí quedó seleccionado.";
     }
+    previewEvento();
   });
-
-});
+}
 
 // ================= CATEGORÍAS =================
 let etiquetasSeleccionadas = [];
+let categoriasCargadas = false;
+let solicitudCategorias = null;
+let categoriasDisponibles = new Set();
+let copiaPreparada = false;
 
-async function cargarCategorias(){
+function mostrarEstadoFormulario(mensaje, tipo = "error") {
+  const estado = document.getElementById("estadoFormularioEvento");
+  estado.textContent = mensaje || "";
+  estado.dataset.tipo = tipo;
+  estado.hidden = !mensaje;
+}
+function mostrarEstadoLista(mensaje, tipo = "success") {
+  const estado = document.getElementById("estadoListaEvento");
+  estado.textContent = mensaje || "";
+  estado.dataset.tipo = tipo;
+  estado.hidden = !mensaje;
+}
 
-  const res = await fetch(API+"/categorias");
-  const data = await res.json();
-
-  data.forEach(cat=>{
-
-    const card = document.createElement("div");
-    card.className="card-cat";
-    card.innerHTML="<strong>"+cat.nombre+"</strong>";
-
-    const sub=document.createElement("div");
-    sub.className="subcats";
-
-    cat.subcategorias.forEach(s=>{
-
-      const tag=document.createElement("span");
-      tag.className="tag";
-      tag.innerText=s;
-
-      tag.onclick=()=>{
-
-        if(tag.classList.contains("selected")){
-          tag.classList.remove("selected");
-          etiquetasSeleccionadas=etiquetasSeleccionadas.filter(e=>e!==s);
-        }else{
-
-          if(etiquetasSeleccionadas.length>=5){
-            alert("Máximo 5 etiquetas");
+async function cargarCategorias() {
+  if (categoriasCargadas) return true;
+  if (solicitudCategorias) return solicitudCategorias;
+  solicitudCategorias = consultarCategorias();
+  try { return await solicitudCategorias; } finally { solicitudCategorias = null; }
+}
+async function consultarCategorias() {
+  const host = document.getElementById("categorias");
+  host.replaceChildren();
+  try {
+    const respuesta = await GPConexion.solicitar(API + "/categorias");
+    const datos = await respuesta.json().catch(() => []);
+    if (!respuesta.ok || !Array.isArray(datos) || !datos.length) throw new Error();
+    categoriasDisponibles = new Set(datos.flatMap(c => Array.isArray(c.subcategorias) ? c.subcategorias : []));
+    etiquetasSeleccionadas = etiquetasSeleccionadas.filter(x => categoriasDisponibles.has(x));
+    datos.forEach((categoria, indice) => {
+      const tarjeta = document.createElement("section");
+      tarjeta.className = "card-cat";
+      const botonCategoria = document.createElement("button");
+      botonCategoria.type = "button";
+      botonCategoria.className = "category-toggle";
+      botonCategoria.textContent = categoria.nombre || "Categoría";
+      botonCategoria.setAttribute("aria-expanded", "false");
+      const subcategorias = document.createElement("div");
+      subcategorias.className = "subcats";
+      subcategorias.id = "subcategorias-evento-" + indice;
+      subcategorias.hidden = true;
+      botonCategoria.setAttribute("aria-controls", subcategorias.id);
+      botonCategoria.addEventListener("click", () => {
+        const abrir = botonCategoria.getAttribute("aria-expanded") !== "true";
+        botonCategoria.setAttribute("aria-expanded", String(abrir));
+        subcategorias.hidden = !abrir;
+      });
+      (Array.isArray(categoria.subcategorias) ? categoria.subcategorias : []).forEach(nombre => {
+        const etiqueta = document.createElement("button");
+        etiqueta.type = "button";
+        etiqueta.className = "tag";
+        etiqueta.textContent = nombre;
+        const preseleccionada = etiquetasSeleccionadas.includes(nombre);
+        etiqueta.setAttribute("aria-pressed", String(preseleccionada));
+        etiqueta.classList.toggle("selected", preseleccionada);
+        etiqueta.addEventListener("click", () => {
+          const elegida = etiqueta.getAttribute("aria-pressed") === "true";
+          if (elegida) {
+            etiqueta.setAttribute("aria-pressed", "false");
+            etiqueta.classList.remove("selected");
+            etiquetasSeleccionadas = etiquetasSeleccionadas.filter(valor => valor !== nombre);
+          } else if (etiquetasSeleccionadas.length >= 5) {
+            mostrarEstadoFormulario("Puedes elegir hasta 5 categorías.");
             return;
+          } else {
+            etiqueta.setAttribute("aria-pressed", "true");
+            etiqueta.classList.add("selected");
+            etiquetasSeleccionadas.push(nombre);
+            mostrarEstadoFormulario("");
           }
-
-          tag.classList.add("selected");
-          etiquetasSeleccionadas.push(s);
-        }
-
-        previewEvento();
-      };
-
-      sub.appendChild(tag);
+          previewEvento();
+        });
+        subcategorias.appendChild(etiqueta);
+      });
+      tarjeta.append(botonCategoria, subcategorias);
+      host.appendChild(tarjeta);
     });
+    categoriasCargadas = true;
+    sincronizarCategorias();
+    return true;
+  } catch (_) {
+    const aviso = document.createElement("p");
+    aviso.className = "error-text";
+    aviso.textContent = "No pudimos cargar las categorías.";
+    const reintentar = document.createElement("button");
+    reintentar.type = "button";
+    reintentar.className = "btn-secondary";
+    reintentar.textContent = "Reintentar";
+    reintentar.addEventListener("click", cargarCategorias);
+    host.replaceChildren(aviso, reintentar);
+  }
+}
 
-    card.onclick=()=>{
-      sub.style.display=sub.style.display==="block"?"none":"block";
-    };
-
-    card.appendChild(sub);
-    categorias.appendChild(card);
-
+function sincronizarCategorias() {
+  document.querySelectorAll("#categorias .tag").forEach(etiqueta => {
+    const seleccionada = etiquetasSeleccionadas.includes(etiqueta.textContent);
+    etiqueta.setAttribute("aria-pressed", String(seleccionada)); etiqueta.classList.toggle("selected", seleccionada);
   });
+}
+function terminarCopiaEvento() {
+  if (!copiaPreparada) return;
+  copiaPreparada = false;
+  for (const id of ["titulo", "descripcion", "fecha", "fechaFin", "hora", "valor", "cupos"]) document.getElementById(id).value = "";
+  document.getElementById("tipoEvento").value = "publico";
+  document.getElementById("tieneCosto").value = document.getElementById("reserva").value = "no";
+  etiquetasSeleccionadas = []; sincronizarCategorias();
+  lat = lng = null; direccionTexto = "";
+  if (marker) marker.setMap(null); marker = null;
+  document.getElementById("coords").textContent = "Selecciona una ubicación";
+  document.getElementById("direccion").textContent = "Dirección pendiente";
+  GPFotosPublicacion.limpiar("fotosEvento", "vistaFotosEvento");
+  document.getElementById("tituloFormularioEvento").textContent = "Crear evento";
+  document.getElementById("descartarCopiaEvento").hidden = true;
+  const parametros = new URLSearchParams(window.location.search); parametros.delete("duplicar");
+  window.history.replaceState(null, "", window.location.pathname + (parametros.size ? "?" + parametros : "") + window.location.hash);
+  toggleCosto(); toggleReserva();
+}
+async function iniciarEventos() {
+  const origen = new URLSearchParams(window.location.search).get("duplicar");
+  if (!window.GPFormulario && (origen || window.location.hash === "#crear-evento")) {
+    cambiarVistaEvento("lista", false);
+    GPVentanas.crearEvento({ duplicar: origen || "", alCerrar: cargarEventos });
+    const url = new URL(window.location.href); url.searchParams.delete("duplicar"); url.hash="eventos-publicados";history.replaceState(null,"",url);
+    return;
+  }
+  if (!origen) { cambiarVistaEvento(window.location.hash === "#crear-evento" ? "crear" : "lista", false); return; }
+  cambiarVistaEvento("crear", false);
+  const controles = Array.from(document.querySelectorAll("#editorEvento input, #editorEvento select, #editorEvento textarea, #editorEvento button"));
+  const deshabilitados = controles.map(control => control.disabled);
+  controles.forEach(control => { control.disabled = true; });
+  mostrarEstadoFormulario("Preparando una copia editable. Aún no se ha publicado.", "info");
+  try {
+    if (!/^[a-f0-9]{24}$/i.test(origen)) throw Error("El evento que quieres copiar no es válido.");
+    const eventos = await cargarEventos();
+    if (!eventos) throw Error("No pudimos consultar el evento original. Vuelve a Mis eventos y reintenta.");
+    await cargarCategorias();
+    const copia = GPBorradorEvento.preparar(eventos.find(e => String(e._id) === origen), user._id, categoriasDisponibles);
+    for (const id of ["titulo", "descripcion", "fecha", "fechaFin", "hora", "tipoEvento", "tieneCosto", "valor", "reserva", "cupos"]) document.getElementById(id).value = copia[id];
+    etiquetasSeleccionadas = copia.etiquetas; sincronizarCategorias();
+    lat = copia.lat; lng = copia.lng; direccionTexto = copia.direccion;
+    if (lat !== null && lng !== null) {
+      document.getElementById("coords").textContent = "Ubicación copiada del evento original";
+      document.getElementById("direccion").textContent = direccionTexto || "Ubicación copiada";
+      if (map) seleccionarUbicacion({ lat, lng }, direccionTexto);
+    }
+    copiaPreparada = true;
+    document.getElementById("tituloFormularioEvento").textContent = "Revisar copia de evento";
+    document.getElementById("descartarCopiaEvento").hidden = false;
+    toggleCosto(); toggleReserva(); previewEvento();
+    mostrarEstadoFormulario("Copia sin publicar. Elige las nuevas fechas y revisa los datos. Las fotos no se copiaron; puedes agregar otras.", "info");
+  } catch (error) { mostrarEstadoFormulario(error.message); }
+  finally {
+    controles.forEach((control, indice) => { control.disabled = deshabilitados[indice]; });
+    if (copiaPreparada) document.getElementById("titulo").focus();
+  }
 }
 
 // ================= PREVIEW =================
-function previewEvento(){
+let urlsPreviewFotosEvento = [];
 
-  let dias=0;
+function fechaEventoPreview(valor) {
+  if (!valor) return "Por definir";
+  const fechaLocal = new Date(String(valor).slice(0, 10) + "T00:00:00");
+  return Number.isNaN(fechaLocal.getTime()) ? "Por definir" :
+    fechaLocal.toLocaleDateString("es-CO", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+}
 
-  if(fechaFin.value && fecha.value){
-    dias=Math.ceil((new Date(fechaFin.value)-new Date(fecha.value))/(1000*60*60*24));
+function previewEvento() {
+  urlsPreviewFotosEvento.forEach(url => URL.revokeObjectURL(url));
+  urlsPreviewFotosEvento = [];
+  const campo = id => document.getElementById(id);
+  const inicio = campo("fecha").value, fin = campo("fechaFin").value;
+  let duracion = "Por definir";
+  if (inicio && fin && fin >= inicio) {
+    const inicioUtc = Date.parse(inicio + "T00:00:00Z");
+    const finUtc = Date.parse(fin + "T00:00:00Z");
+    duracion = Math.floor((finUtc - inicioUtc) / 86400000) + 1 + " día(s)";
   }
-
-  previewEvento.innerHTML=`
-    <div class="card">
-      <h3>${titulo.value}</h3>
-      <p>${descripcion.value}</p>
-      <p>📅 ${fecha.value}</p>
-      <p>🗓 ${dias>0?dias+" días":"Mismo día"}</p>
-      <p>🏷 ${etiquetasSeleccionadas.join(", ")}</p>
-      <p>${tieneCosto.value==="si"?"$"+valor.value:"Gratis"}</p>
-    </div>
-  `;
+  const tarjeta = document.createElement("div");
+  tarjeta.className = "card event-preview-card";
+  const titulo = document.createElement("h3");
+  titulo.textContent = campo("titulo").value.trim() || "Nombre de tu evento";
+  tarjeta.appendChild(titulo);
+  const descripcion = document.createElement("p");
+  descripcion.textContent = campo("descripcion").value.trim() || "Aquí verás la descripción.";
+  tarjeta.appendChild(descripcion);
+  const dato = (nombre, valor) => {
+    const fila = document.createElement("p");
+    fila.className = "event-preview-detail";
+    fila.textContent = nombre + ": " + valor;
+    tarjeta.appendChild(fila);
+  };
+  dato("Fecha", inicio ? fechaEventoPreview(inicio) + (fin ? " a " + fechaEventoPreview(fin) : "") : "Por definir");
+  dato("Hora", campo("hora").value || "Por definir");
+  dato("Duración", duracion);
+  dato("Tipo", campo("tipoEvento").value === "privado" ? "Privado" : "Público");
+  dato("Categorías", etiquetasSeleccionadas.join(", ") || "Ninguna seleccionada");
+  dato("Costo", campo("tieneCosto").value === "si" ? "$" + (campo("valor").value || "0") : "Gratis");
+  dato("Reserva", campo("reserva").value === "si" ? "Sí" + (campo("cupos").value ? " · " + campo("cupos").value + " cupos" : "") : "No");
+  dato("Lugar", direccionTexto || (lat !== null ? "Ubicación marcada en el mapa" : "Selecciona una ubicación"));
+  const archivos = Array.from(campo("fotosEvento").files || []);
+  if (archivos.length) {
+    const galeria = document.createElement("div");
+    galeria.className = "publication-photo-display";
+    archivos.slice(0, 4).forEach((archivo, indice) => {
+      const imagen = document.createElement("img");
+      const url = URL.createObjectURL(archivo);
+      urlsPreviewFotosEvento.push(url);
+      imagen.src = url;
+      imagen.alt = "Vista previa de la foto " + (indice + 1);
+      galeria.appendChild(imagen);
+    });
+    tarjeta.appendChild(galeria);
+  }
+  campo("previewEvento").replaceChildren(tarjeta);
 }
 
 // ================= VALIDACIONES =================
+let enviandoEvento = false;
 async function crearEvento(){
+  if (enviandoEvento) return;
 
-  if(!titulo.value || !fecha.value || !hora.value || !lat){
-    alert("Completa campos obligatorios");
+  if(!titulo.value.trim() || !fecha.value || !hora.value || lat === null || lng === null){
+    alert("Completa el título, la fecha, la hora y la ubicación.");
+    return;
+  }
+
+  const hoy = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  if (fecha.value < hoy) {
+    alert("La fecha del evento no puede estar en el pasado.");
     return;
   }
 
@@ -305,9 +544,17 @@ async function crearEvento(){
     return;
   }
 
-  await fetch(API+"/eventos",{
+  const fotosEventoSeleccionadas = Array.from(document.getElementById("fotosEvento").files || []);
+  const botonPublicar = document.getElementById("btnPublicarEvento");
+  enviandoEvento = true;
+  botonPublicar.disabled = true;
+  botonPublicar.textContent = "Publicando…";
+  mostrarEstadoFormulario("");
+  try {
+    await GPFotosPublicacion.validarPlan(API, TOKEN, fotosEventoSeleccionadas);
+  const res = await GPOperaciones.crear(API+"/eventos",{
     method:"POST",
-    headers:{"Content-Type":"application/json"},
+    headers:{"Content-Type":"application/json", "Authorization":"Bearer " + TOKEN},
     body:JSON.stringify({
       titulo:titulo.value,
       descripcion:descripcion.value,
@@ -319,30 +566,265 @@ async function crearEvento(){
       cupos:cupos.value,
       direccion:direccionTexto,
       tipoEvento:tipoEvento.value,
+      tieneCosto:tieneCosto.value,
+      valor:tieneCosto.value === "si" ? valor.value : "",
       lat,lng,
       usuario_id:user._id
     })
   });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "No se pudo publicar el evento.");
+  if (fotosEventoSeleccionadas.length) {
+    try { await GPFotosPublicacion.subir(API, TOKEN, "evento", data._id, fotosEventoSeleccionadas); }
+    catch (error) {
+      const cargadas = Number(error.fotosGuardadas || 0);
+      GPFotosPublicacion.limpiar("fotosEvento", "vistaFotosEvento");
+      terminarCopiaEvento();
+      cambiarVistaEvento("lista");
+      mostrarEstadoLista("El evento se publicó; se guardaron " + cargadas + " de " + fotosEventoSeleccionadas.length + " fotos. Usa Completar fotos en el aviso de esta página sin volver a publicar.", "warning");
+      await cargarEventos();
+      window.GPFormulario?.publicado(true);
+      return;
+    }
+  }
+  GPFotosPublicacion.limpiar("fotosEvento", "vistaFotosEvento");
 
-  alert("Evento creado 🚀");
-  window.location.href="panel.html";
+  terminarCopiaEvento();
+  cambiarVistaEvento("lista");
+  mostrarEstadoLista("Evento publicado correctamente.", "success");
+  await cargarEventos();
+  window.GPFormulario?.publicado();
+  } catch (error) {
+    mostrarEstadoFormulario(error.message || "No hubo conexión. Revisa el servidor e inténtalo de nuevo.");
+  } finally {
+    enviandoEvento = false;
+    botonPublicar.disabled = false;
+    botonPublicar.textContent = "Publicar evento";
+  }
 }
+
+function fechaEvento(valor) { return GPFechasEstados.fechaDia(valor); }
+function estadoEvento(ev) {
+  return ev.estadoActual || "Activo";
+}
+function textoEvento(tag, texto, host) { const el=document.createElement(tag);el.textContent=texto || "—";host.append(el);return el; }
+function fechaHoraTarjeta(evento) {
+  const fecha = String(evento.fecha || "").slice(0, 10);
+  if (!GPFechasEstados.fechaDia(evento.fecha)) return "Fecha por confirmar";
+  return fechaEvento(fecha).toLocaleDateString("es-CO", { day: "numeric", month: "short", year: "numeric", timeZone: "America/Bogota" }) +
+    (evento.hora ? " · " + evento.hora : "");
+}
+
+let eventosPropios = null;
+let versionEventos = 0;
+function filtrarEventos() {
+  if (!eventosPropios) return;
+  actualizarResumenEventos();
+  const lista = document.getElementById("listaEventos"), propios = eventosPropios;
+    const consulta = document.getElementById("buscarEvento").value.trim().toLocaleLowerCase("es");
+    const filtro = document.getElementById("filtroEstadoEvento").value;
+    const visibles = propios.filter(evento =>
+      (String(evento.codigo || "") + " " + String(evento.titulo || "") + " " + String(evento.descripcion || "") + " " + (evento.etiquetas || []).join(" "))
+        .toLocaleLowerCase("es").includes(consulta) &&
+      (filtro === "todos" || estadoEvento(evento) === filtro)
+    );
+    const prioridad = estado => estado === "Activo" ? 0 : estado === "Próximo" ? 1 : 2;
+    const fechaOrden = evento => {
+      const valor = Date.parse(String(evento.fecha || "") + "T" + (evento.hora || "23:59") + ":00");
+      return Number.isFinite(valor) ? valor : Infinity;
+    };
+    visibles.sort((a, b) => prioridad(estadoEvento(a)) - prioridad(estadoEvento(b)) || fechaOrden(a) - fechaOrden(b));
+    lista.replaceChildren();
+    if (!visibles.length) {
+      const vacio = document.createElement("p");
+      vacio.className = "empty-state";
+      vacio.textContent = propios.length ? "No hay eventos que coincidan con estos filtros." : "Aún no has publicado eventos.";
+      lista.appendChild(vacio);
+      return;
+    }
+    visibles.forEach(evento => {
+      const tarjeta = document.createElement("article");
+      tarjeta.className = "summary-card event-summary-card";
+      const encabezado = document.createElement("div");
+      encabezado.className = "event-card-heading";
+      const estado = estadoEvento(evento);
+      const insignia = document.createElement("span");
+      insignia.className = "status " + (estado === "Finalizado" ? "finished" : estado === "Próximo" ? "pending" : "");
+      insignia.textContent = estado === "Activo" ? GPFechasEstados.etiquetaEvento(evento) : estado;
+      const fecha = document.createElement("strong");
+      fecha.className = "event-card-date";
+      fecha.textContent = fechaHoraTarjeta(evento);
+      encabezado.append(insignia, fecha);
+      if(evento.moderacionRetirado)encabezado.append(GPEstados.etiqueta(evento));
+      tarjeta.appendChild(encabezado);
+      textoEvento("h3", evento.titulo, tarjeta);
+      const descripcion = textoEvento("p", evento.descripcion, tarjeta);
+      descripcion.className = "summary-desc";
+      const metadatos = document.createElement("div");
+      metadatos.className = "event-card-meta";
+      const lugar = document.createElement("span");
+      lugar.textContent = evento.direccion || "Ubicación marcada en el mapa";
+      const intereses = document.createElement("span");
+      intereses.textContent = Math.max(0, Number(evento.interesados) || 0) + " intereses";
+      metadatos.append(lugar, intereses);
+      tarjeta.appendChild(metadatos);
+      const galeria = evento.moderacionRetirado ? null : GPFotosPublicacion.galeria(evento.fotos, API);
+      if (galeria) { activarFotosEvento(galeria); tarjeta.appendChild(galeria); }
+      const publicado = document.createElement("p");
+      publicado.className = "event-published-date";
+      publicado.textContent = "Publicado " + (evento.fecha_creacion ? new Date(evento.fecha_creacion).toLocaleDateString("es-CO") : "sin fecha");
+      tarjeta.appendChild(publicado);
+      const acciones = document.createElement("div");
+      acciones.className = "summary-actions";
+      const detalle = document.createElement("button");
+      detalle.type = "button";
+      detalle.className = "btn-secondary";
+      detalle.textContent = "Ver más";
+      detalle.addEventListener("click", () => verDetalleEvento(evento));
+      const comentarios = botonGestion("Comentarios",()=>abrirComentariosEvento(evento));
+      comentarios.disabled = Boolean(evento.moderacionRetirado);
+      acciones.append(detalle, controlImpulsoEvento(evento), comentarios);
+      tarjeta.appendChild(acciones);
+      lista.appendChild(tarjeta);
+    });
+}
+async function cargarEventos() {
+  const version = ++versionEventos;
+  const lista = document.getElementById("listaEventos"), estado = document.getElementById("estadoCargaEventos");
+  estado.textContent = "Actualizando lista…";
+  try {
+    const respuesta = await GPConexion.solicitar(API + "/mis/eventos", { headers: { Authorization: "Bearer " + TOKEN } });
+    const datos = await respuesta.json();
+    if (!respuesta.ok || !Array.isArray(datos)) throw Error("No pudimos consultar los eventos.");
+    if (version !== versionEventos) return null;
+    eventosPropios = datos.filter(evento => String(evento.usuario_id) === String(user._id));
+    filtrarEventos(); estado.textContent = "Lista actualizada.";
+    return eventosPropios;
+  } catch (_) {
+    if (version !== versionEventos) return null;
+    estado.textContent = eventosPropios ? "No se pudo actualizar. Mostramos la última lista consultada." : "No se pudo consultar la lista.";
+    if (eventosPropios) filtrarEventos();
+    else {
+    const error = document.createElement("p");
+    error.className = "error-text";
+    error.textContent = "No pudimos cargar los eventos.";
+    const reintentar = document.createElement("button");
+    reintentar.type = "button";
+    reintentar.className = "btn-secondary";
+    reintentar.textContent = "Reintentar";
+    reintentar.addEventListener("click", cargarEventos);
+    lista.replaceChildren(error, reintentar);
+    }
+    return null;
+  }
+}
+document.getElementById("buscarEvento").addEventListener("input", filtrarEventos);
+document.getElementById("filtroEstadoEvento").addEventListener("change", filtrarEventos);
+document.getElementById("actualizarListaEventos").addEventListener("click", async evento => {
+  const boton = evento.currentTarget; if (boton.disabled) return;
+  boton.disabled = true;
+  try { await cargarEventos(); } finally { boton.disabled = false; }
+});
 
 // ================= UI =================
-function toggleCosto(){
-  campoValor.style.display=tieneCosto.value==="si"?"flex":"none";
+function toggleCosto() {
+  document.getElementById("campoValor").style.display = document.getElementById("tieneCosto").value === "si" ? "grid" : "none";
+  previewEvento();
 }
-
-function toggleReserva(){
-  campoCupos.style.display=reserva.value==="si"?"flex":"none";
+function toggleReserva() {
+  document.getElementById("campoCupos").style.display = document.getElementById("reserva").value === "si" ? "grid" : "none";
+  previewEvento();
 }
-
-function volver(){
-  window.location.href="panel.html";
+function cambiarVistaEvento(modo, actualizarHash = true) {
+  if (modo === "crear" && !window.GPFormulario) {
+    GPVentanas.crearEvento({ alCerrar: cargarEventos }); return;
+  }
+  const crear = modo === "crear";
+  document.body.dataset.mode = crear ? "create" : "list";
+  document.getElementById("editorEvento").hidden = !crear;
+  document.getElementById("eventos-publicados").hidden = crear;
+  if (actualizarHash) {
+    const hash = crear ? "#crear-evento" : "#eventos-publicados";
+    if (window.location.hash !== hash) window.history.replaceState(null, "", window.location.pathname + window.location.search + hash);
+  }
+  if (crear) {
+    mostrarEstadoFormulario("");
+    if (!categoriasCargadas) cargarCategorias();
+    previewEvento();
+    requestAnimationFrame(() => {
+      if (!prepararMapaEvento()) return;
+      google.maps.event.trigger(map, "resize");
+      map.setCenter(marker ? marker.getPosition() : ubicacionInicialEvento);
+    });
+  } else {
+    if (eventosPropios) filtrarEventos(); else cargarEventos();
+    window.scrollTo(0, 0);
+  }
 }
+function buscarDireccionEvento() {
+  if (!prepararMapaEvento()) return;
+  const campo = document.getElementById("buscarDireccionEvento");
+  if (!campo.value.trim()) {
+    mostrarEstadoFormulario("Escribe una dirección para buscarla.");
+    campo.focus();
+    return;
+  }
+  const boton = document.getElementById("btnBuscarDireccion");
+  boton.disabled = true;
+  geocoder.geocode({ address: campo.value.trim() }, (resultados, estado) => {
+    boton.disabled = false;
+    if (estado !== "OK" || !resultados || !resultados[0]) {
+      mostrarEstadoFormulario("No encontramos esa dirección. Prueba otra o marca el lugar en el mapa.");
+      return;
+    }
+    seleccionarUbicacion(resultados[0].geometry.location.toJSON(), resultados[0].formatted_address);
+    mostrarEstadoFormulario("");
+  });
+}
+function usarMiUbicacion() {
+  if (!prepararMapaEvento()) return;
+  if (!navigator.geolocation) {
+    mostrarEstadoFormulario("Este navegador no permite obtener la ubicación. Busca una dirección o marca el mapa.");
+    return;
+  }
+  const boton = document.getElementById("btnMiUbicacion");
+  boton.disabled = true;
+  navigator.geolocation.getCurrentPosition(posicion => {
+    boton.disabled = false;
+    seleccionarUbicacion({ lat: posicion.coords.latitude, lng: posicion.coords.longitude });
+    mostrarEstadoFormulario("");
+  }, () => {
+    boton.disabled = false;
+    mostrarEstadoFormulario("No pudimos obtener tu ubicación. Revisa el permiso del navegador o marca el mapa.");
+  }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 });
+}
+function volver() { window.location.href = "panel.html"; }
 
+document.getElementById("btnCrearEvento").addEventListener("click", () => cambiarVistaEvento("crear"));
+document.getElementById("btnVolverEventos").addEventListener("click", () => cambiarVistaEvento("lista"));
+document.getElementById("btnBuscarDireccion").addEventListener("click", buscarDireccionEvento);
+document.getElementById("btnMiUbicacion").addEventListener("click", usarMiUbicacion);
+document.getElementById("buscarDireccionEvento").addEventListener("keydown", evento => {
+  if (evento.key === "Enter") { evento.preventDefault(); buscarDireccionEvento(); }
+});
+["hora", "tipoEvento", "valor", "cupos"].forEach(id => {
+  document.getElementById(id).addEventListener("input", previewEvento);
+  document.getElementById(id).addEventListener("change", previewEvento);
+});
+window.addEventListener("hashchange", () => cambiarVistaEvento(window.location.hash === "#crear-evento" ? "crear" : "lista", false));
+
+window.addEventListener("gp:fotos-actualizadas", cargarEventos);
+window.addEventListener("beforeunload", evento => {
+  if (!copiaPreparada) return;
+  evento.preventDefault(); evento.returnValue = "";
+});
+document.getElementById("descartarCopiaEvento").addEventListener("click", () => {
+  if (enviandoEvento || !copiaPreparada) return;
+  terminarCopiaEvento(); cambiarVistaEvento("lista");
+  mostrarEstadoLista("Copia descartada. El evento original no cambió.", "info");
+});
 // INIT
-cargarCategorias();
+iniciarEventos();
 
 </script>
 

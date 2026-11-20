@@ -1,284 +1,218 @@
 <!DOCTYPE html>
-
-<html>
+<html lang="es">
 <head>
-  <title>GO PARCE - Registro</title>
-
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Crear cuenta | GO PARCE</title>
+  <link rel="stylesheet" href="tema.css">
+  <link rel="stylesheet" href="acceso.css">
   <style>
-    body { font-family: Arial; margin: 20px; }
-
-    .campo { margin-bottom: 10px; }
-
-    label {
-      display: inline-block;
-      width: 200px;
-      font-weight: bold;
+    .login-page .auth-card { width: min(560px, 100%); }
+    .registro-paso { color: var(--gp-blue); font-size: .875rem; font-weight: 700; }
+    .registro-grid { display: grid; column-gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .registro-ayuda { display: block; margin-top: 5px; color: var(--gp-muted); font-size: .875rem; }
+    .registro-nota { margin:0; padding:12px; background:#F2ECF7; color:#42265A; border-radius:10px; font-size:.9rem; }
+    .registro-opcional summary { cursor:pointer; min-height:44px; padding:10px 0; color:#42265A; }
+    .login-form[hidden], .login-field[hidden], .registro-grid[hidden] { display:none!important; }
+    .registro-volver { display: block; text-align: center; margin-top: 16px; }
+    .login-page .registro-secundario {
+      width: 100%; margin-top: 8px; color: var(--gp-blue-dark); background: var(--login-lavender);
     }
-
-    input, select {
-      padding: 6px;
-      width: 220px;
-    }
-
-    button {
-      margin-top: 10px;
-      padding: 10px;
-      cursor: pointer;
-    }
-
-    button:disabled {
-      background-color: #ccc;
-      cursor: not-allowed;
-    }
-
-    .error {
-      color: red;
-      font-size: 12px;
-      margin-left: 200px;
-    }
-
-    .modal {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background: rgba(0,0,0,0.6);
-      display: none;
-      justify-content: center;
-      align-items: center;
-    }
-
-    .modal-content {
-      background: white;
-      padding: 20px;
-      border-radius: 10px;
-      width: 350px;
-    }
+    @media (max-width: 460px) { .registro-grid { grid-template-columns: 1fr; } }
   </style>
-
 </head>
+<body class="auth-page login-page">
+  <main class="auth-card">
+    <header class="login-header">
+      <img class="login-logo" src="GO-PARCE-pin-y-nombre.png" alt="GO PARCE" width="2400" height="722">
+      <div class="registro-paso" id="paso">Paso 1 de 4</div>
+      <h1 id="titulo" tabindex="-1">Crea tu cuenta</h1>
+      <p id="introduccion">Completa los datos de tu negocio u organización.</p>
+    </header>
 
-<body>
+    <form id="datos" class="login-form" method="post">
+      <div class="login-field">
+        <label for="tipo">Tipo de cuenta</label>
+        <select id="tipo" name="tipo" required>
+          <option value="">Selecciona una opción</option>
+          <option value="negocio">Negocio</option>
+          <option value="organizacion">Organización</option>
+        </select>
+      </div>
+      <div class="login-field">
+        <label for="entidad" id="label-entidad">Nombre del negocio u organización</label>
+        <input id="entidad" name="entidad" autocomplete="organization" required>
+      </div>
+      <div class="registro-grid">
+        <div class="login-field">
+          <label for="nombre">Tu nombre</label>
+          <input id="nombre" name="nombre" autocomplete="given-name" required>
+        </div>
+        <div class="login-field">
+          <label for="apellido">Tu apellido</label>
+          <input id="apellido" name="apellido" autocomplete="family-name" required>
+        </div>
+        <div class="login-field">
+          <label for="cedula">Número de tu documento</label>
+          <input id="cedula" name="cedula" required>
+        </div>
+        <div class="login-field">
+          <label for="celular">Celular</label>
+          <input id="celular" name="celular" type="tel" autocomplete="tel-national" inputmode="numeric" pattern="[0-9]{10}" aria-describedby="ayuda-celular" required>
+          <small id="ayuda-celular" class="registro-ayuda">Escribe los 10 dígitos.</small>
+        </div>
+      </div>
+      <div class="login-field">
+        <label for="correo">Correo electrónico</label>
+        <input id="correo" name="correo" type="email" autocomplete="email" autocapitalize="none" maxlength="254" required>
+      </div>
+      <p id="error-datos" class="login-feedback" role="alert"></p>
+      <button class="login-submit" type="submit">Continuar</button>
+    </form>
 
-<h1>Registro</h1>
-<h3>Paso 1: Información</h3>
+    <form id="informacion" class="login-form" method="post" hidden>
+      <p class="registro-nota">Esta información es para uso interno de GO PARCE. No aparecerá en tu perfil público.</p>
+<div class="login-field" ><label for="actividad">Actividad principal</label><select id="actividad" name="actividad" required><option value="">Selecciona una opción</option></select></div><div class="login-field" id="campoActividadOtra" hidden><label for="actividadOtra">¿Cuál es tu actividad?</label><input id="actividadOtra" name="actividadOtra" maxlength="100" autocomplete="off" ></div><div class="registro-grid"><div class="login-field" ><label for="puntoFisico">¿Tienes punto físico?</label><select id="puntoFisico" name="puntoFisico" required><option value="">Selecciona una opción</option><option value="si">Sí</option><option value="no">No</option></select></div><div class="login-field" ><label for="modalidad">Modalidad de atención</label><select id="modalidad" name="modalidad" required><option value="">Selecciona una opción</option><option value="presencial">Presencial</option><option value="domicilio">A domicilio</option><option value="virtual">Virtual</option><option value="mixta">Mixta</option></select></div><div class="login-field" ><label for="departamento">Departamento</label><input id="departamento" name="departamento" maxlength="80" autocomplete="address-level1" required></div><div class="login-field" ><label for="ciudad">Ciudad o municipio</label><input id="ciudad" name="ciudad" maxlength="100" autocomplete="address-level2" required></div></div><div id="camposPuntoFisico" class="registro-grid" hidden><div class="login-field" ><label for="barrio">Barrio o sector (opcional)</label><input id="barrio" name="barrio" maxlength="100" autocomplete="off" ></div><div class="login-field" ><label for="direccion">Dirección del punto físico</label><input id="direccion" name="direccion" maxlength="180" autocomplete="street-address" ></div></div><div class="registro-grid"><div class="login-field" ><label for="tieneNit">¿La entidad tiene NIT?</label><select id="tieneNit" name="tieneNit" required><option value="">Selecciona una opción</option><option value="si">Sí</option><option value="no">No</option></select></div><div class="login-field" id="campoNit" hidden><label for="nit">Número de NIT (opcional)</label><input id="nit" name="nit" maxlength="20" autocomplete="off" ></div></div>      <details class="registro-opcional"><summary>Información adicional (opcional)</summary><div class="registro-grid"><div class="login-field" ><label for="cargo">Tu cargo o función (opcional)</label><input id="cargo" name="cargo" maxlength="80" autocomplete="off" ></div><div class="login-field" ><label for="antiguedad">Antigüedad de la entidad</label><select id="antiguedad" name="antiguedad" ><option value="">Selecciona una opción</option><option value="menos-1">Menos de un año</option><option value="1-3">De 1 a 3 años</option><option value="4-10">De 4 a 10 años</option><option value="mas-10">Más de 10 años</option></select></div><div class="login-field" ><label for="sedes">Cantidad de sedes</label><select id="sedes" name="sedes" ><option value="">Selecciona una opción</option><option value="sin-sede">Sin sede física</option><option value="una">Una</option><option value="2-5">De 2 a 5</option><option value="6-10">De 6 a 10</option><option value="mas-10">Más de 10</option></select></div></div></details>
+      <p id="error-informacion" class="login-feedback" role="alert"></p>
+      <button class="login-submit" type="submit">Continuar</button>
+      <button id="volver-datos" class="registro-secundario" type="button">Volver a los datos</button>
+    </form>
 
-<div id="datos">
+    <form id="seguridad" class="login-form" method="post" hidden>
+      <div class="login-field">
+        <label for="password">Contraseña</label>
+        <input id="password" name="password" type="password" minlength="12" autocomplete="new-password" aria-describedby="ayuda-clave" required>
+        <small id="ayuda-clave" class="registro-ayuda">Usa al menos 12 caracteres.</small>
+      </div>
+      <div class="login-field">
+        <label for="confirmar">Confirma la contraseña</label>
+        <input id="confirmar" type="password" autocomplete="new-password" required>
+      </div>
+      <p id="error-seguridad" class="login-feedback" role="alert"></p>
+      <button id="crear" class="login-submit" type="submit">Crear cuenta</button>
+      <button id="editar" class="registro-secundario" type="button">Volver a la información</button>
+    </form>
 
-<div class="campo">
-  <label>Nombre:</label>
-  <input id="nombre" oninput="validarPaso1()">
-</div>
-
-<div class="campo">
-  <label>Apellido:</label>
-  <input id="apellido" oninput="validarPaso1()">
-</div>
-
-<div class="campo">
-  <label>Documento:</label>
-  <input id="cedula" oninput="validarPaso1()">
-</div>
-
-<div class="campo">
-  <label>Tipo usuario:</label>
-  <select id="tipo" onchange="cambiarEntidad(); validarPaso1()">
-    <option value="">Selecciona</option>
-    <option value="negocio">Comercial</option>
-    <option value="organizacion">Organización</option>
-  </select>
-</div>
-
-<div class="campo">
-  <label id="labelEntidad">Entidad:</label>
-  <input id="entidad" oninput="validarPaso1()">
-</div>
-
-<div class="campo">
-  <label>Celular:</label>
-  <input id="celular" oninput="formatearCelular(); validarPaso1()">
-  <div id="errorCelular" class="error"></div>
-</div>
-
-<div class="campo">
-  <label>Correo:</label>
-  <input id="correo" oninput="validarPaso1()">
-  <div id="errorCorreo" class="error"></div>
-</div>
-
-</div>
-
-<button id="btnPrincipal" onclick="continuar()" disabled>Continuar</button>
-
-<p id="mensaje" style="color:red;"></p>
-
-<hr>
-
-<button onclick="volver()">Volver</button>
-
-<!-- MODAL -->
-
-<div id="modalPassword" class="modal">
-  <div class="modal-content">
-
-<h3>Crear contraseña</h3>
-
-<div class="campo">
-  <label>Contraseña:</label>
-  <input id="passwordModal" type="password" oninput="validarModal()">
-</div>
-
-<div class="campo">
-  <label>Confirmar:</label>
-  <input id="confirmarModal" type="password" oninput="validarModal()">
-  <div id="errorModal" class="error"></div>
-</div>
-
-<button id="btnModal" onclick="registrarDesdeModal()" disabled>Registrarse</button> <button onclick="cerrarModal()">Cancelar</button>
-
-  </div>
-</div>
-
+    <p class="login-register">¿Ya tienes cuenta? <a href="login.html">Inicia sesión</a></p>
+  </main>
+  <script src="api-panel.js"></script>
 <script>
+    const API = API_PANEL;
+    const buscar = id => document.getElementById(id);
+    const datos = buscar("datos");
+    const seguridad = buscar("seguridad");
+    const crear = buscar("crear");
+    const editar = buscar("editar");
+    const errorDatos = buscar("error-datos");
+    const errorSeguridad = buscar("error-seguridad");
+    let datosCuenta;
 
-const API = "http://localhost:3000";
-
-// VARIABLES
-const nombre = document.getElementById("nombre");
-const apellido = document.getElementById("apellido");
-const cedula = document.getElementById("cedula");
-const tipo = document.getElementById("tipo");
-const entidad = document.getElementById("entidad");
-const celular = document.getElementById("celular");
-const correo = document.getElementById("correo");
-
-const btnPrincipal = document.getElementById("btnPrincipal");
-const mensaje = document.getElementById("mensaje");
-const modalPassword = document.getElementById("modalPassword");
-
-const errorCelular = document.getElementById("errorCelular");
-const errorCorreo = document.getElementById("errorCorreo");
-const errorModal = document.getElementById("errorModal");
-
-const btnModal = document.getElementById("btnModal");
-const passwordModal = document.getElementById("passwordModal");
-const confirmarModal = document.getElementById("confirmarModal");
-
-// ================= VOLVER =================
-function volver() {
-  window.location.href = "index.html";
-}
-
-// ================= ENTIDAD =================
-function cambiarEntidad() {
-  document.getElementById("labelEntidad").innerText =
-    tipo.value === "negocio"
-      ? "Nombre del comercio:"
-      : "Nombre de la organización:";
-}
-
-// ================= CELULAR =================
-function formatearCelular() {
-  celular.value = celular.value.replace(/\D/g,'').slice(0,10);
-}
-
-// ================= VALIDACIÓN =================
-function validarPaso1() {
-
-  let valido = true;
-
-  if (!/^[0-9]{10}$/.test(celular.value)) {
-    errorCelular.innerText = "Debe tener 10 dígitos";
-    valido = false;
-  } else errorCelular.innerText = "";
-
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo.value)) {
-    errorCorreo.innerText = "Correo inválido";
-    valido = false;
-  } else errorCorreo.innerText = "";
-
-  if (!(tipo.value &&
-        nombre.value.trim() &&
-        apellido.value.trim() &&
-        cedula.value.trim() &&
-        entidad.value.trim() &&
-        celular.value.trim() &&
-        correo.value.trim())) {
-    valido = false;
-  }
-
-  btnPrincipal.disabled = !valido;
-}
-
-// ================= VALIDAR MODAL =================
-function validarModal() {
-
-  if (passwordModal.value.length < 6) {
-    errorModal.innerText = "Mínimo 6 caracteres";
-    btnModal.disabled = true;
-    return;
-  }
-
-  if (passwordModal.value !== confirmarModal.value) {
-    errorModal.innerText = "No coinciden";
-    btnModal.disabled = true;
-    return;
-  }
-
-  errorModal.innerText = "";
-  btnModal.disabled = false;
-}
-
-// ================= CONTINUAR =================
-function continuar() {
-  mensaje.innerText = "";
-  modalPassword.style.display = "flex";
-}
-
-// ================= REGISTRAR =================
-async function registrarDesdeModal() {
-
-  try {
-
-    const res = await fetch(API + "/registro", {
-      method: "POST",
-      headers: {"Content-Type":"application/json"},
-      body: JSON.stringify({
-        tipo: tipo.value,
-        nombre: nombre.value,
-        apellido: apellido.value,
-        cedula: cedula.value,
-        entidad: entidad.value,
-        celular: celular.value,
-        correo: correo.value,
-        password: passwordModal.value
-      })
-    });
-
-    const data = await res.json();
-
-    if (!res.ok) {
-      mensaje.innerText = data.error || "Error guardando usuario";
-      return; // 🔥 NO cerramos el modal
+    const informacion = buscar("informacion");
+    let datosEntidad;
+    const actividades = {
+      negocio: [["restaurante","Restaurante"],["cafeteria","Cafetería"],["panaderia","Panadería y repostería"],["comidas-rapidas","Comidas rápidas"],["bar","Bar"],["gastrobar","Gastrobar"],["discoteca","Discoteca"],["comercio","Comercio"],["servicios-profesionales","Servicios profesionales"],["turismo","Turismo"],["alojamiento","Alojamiento"],["deporte-bienestar","Deporte y bienestar"],["otro","Otro"]],
+      organizacion: [["cultural","Cultural"],["comunitaria","Comunitaria"],["educativa","Educativa"],["deportiva","Deportiva"],["ambiental","Ambiental"],["fundacion","Fundación"],["colectivo","Colectivo"],["organizadora-eventos","Organizadora de eventos"],["otra","Otra"]]
+    };
+    function actualizarActividad() {
+      const tipo=buscar("tipo").value, lista=buscar("actividad");
+      lista.replaceChildren(new Option("Selecciona una opción", ""));
+      (actividades[tipo] || []).forEach(([valor,texto])=>lista.add(new Option(texto,valor)));
+      datosEntidad=undefined;
+      actualizarCondiciones();
     }
+    function condicional(contenedor,activo,obligatorios=[]) {
+      buscar(contenedor).hidden=!activo;
+      buscar(contenedor).querySelectorAll("input,select").forEach(campo=>{
+        campo.disabled=!activo;campo.required=activo&&obligatorios.includes(campo.id);
+      });
+    }
+    function actualizarCondiciones() {
+      condicional("campoActividadOtra",["otro","otra"].includes(buscar("actividad").value),["actividadOtra"]);
+      condicional("camposPuntoFisico",buscar("puntoFisico").value==="si",["direccion"]);
+      condicional("campoNit",buscar("tieneNit").value==="si");
+    }
+    buscar("tipo").addEventListener("change",evento=>{
+      buscar("label-entidad").textContent=evento.target.value==="negocio"?"Nombre del negocio":"Nombre de la organización";
+      actualizarActividad();
+    });
+    ["actividad","puntoFisico","tieneNit"].forEach(id=>buscar(id).addEventListener("change",actualizarCondiciones));
+    actualizarActividad();
+    function mostrarPaso(paso) {
+      datos.hidden=paso!==1;informacion.hidden=paso!==2;seguridad.hidden=paso!==3;
+      buscar("paso").textContent="Paso "+paso+" de 4";
+      buscar("titulo").textContent=["","Crea tu cuenta","Cuéntanos sobre tu entidad","Crea tu contraseña"][paso];
+      buscar("introduccion").textContent=["","Completa los datos de contacto del responsable.","Nos ayudará a conocer tu negocio u organización.","El último paso será enviar tu documento de identidad. Es obligatorio para publicar."][paso];
+      buscar("titulo").focus();
+    }
+    datos.addEventListener("submit",evento=>{
+      evento.preventDefault();
+      const valores=Array.from(new FormData(datos),([campo,valor])=>[campo,valor.trim()]);
+      const faltante=valores.find(([,valor])=>!valor);
+      errorDatos.textContent=faltante?"Completa todos los campos para continuar.":"";
+      if(faltante){buscar(faltante[0]).focus();return;}
+      datosCuenta=Object.fromEntries(valores);mostrarPaso(2);
+    });
+    informacion.addEventListener("submit",evento=>{
+      evento.preventDefault();
+      datosEntidad=Object.fromEntries(Array.from(new FormData(informacion),([campo,valor])=>[campo,valor.trim()]));
+      const nit=datosEntidad.nit;
+      buscar("error-informacion").textContent="";
+      if(nit&&!/^\d{5,15}(?:-\d)?$/.test(nit)){buscar("error-informacion").textContent="Escribe el NIT con números y, si aplica, el dígito después del guion.";buscar("nit").focus();return;}
+      for(const campo of informacion.querySelectorAll("[required]:not(:disabled)")){
+        if(!campo.value.trim()){buscar("error-informacion").textContent="Completa los campos obligatorios para continuar.";campo.focus();return;}
+      }
+      errorSeguridad.textContent="";mostrarPaso(3);
+    });
+    buscar("volver-datos").addEventListener("click",()=>mostrarPaso(1));
+    editar.addEventListener("click",()=>{seguridad.reset();mostrarPaso(2);});
 
-    localStorage.setItem("usuario", JSON.stringify(data));
-    window.location.href = "panel.html";
-
-  } catch {
-    mensaje.innerText = "Error de conexión";
-  }
-}
-
-// ================= MODAL =================
-function cerrarModal() {
-  modalPassword.style.display = "none";
-}
-
-window.onload = validarPaso1;
-
-</script>
-
+    seguridad.addEventListener("submit", async evento => {
+      evento.preventDefault();
+      if (crear.disabled || !datosCuenta || !datosEntidad) return;
+      const password = buscar("password").value;
+      if (!password.trim() || password.length < 12 || new TextEncoder().encode(password).length > 72) {
+        errorSeguridad.textContent = password.trim() && password.length >= 12
+          ? "La contraseña es demasiado larga. Prueba una más corta."
+          : "Usa al menos 12 caracteres.";
+        buscar("password").focus();
+        return;
+      }
+      if (password !== buscar("confirmar").value) {
+        errorSeguridad.textContent = "Las contraseñas no coinciden.";
+        buscar("confirmar").focus();
+        return;
+      }
+      crear.disabled = editar.disabled = true;
+      crear.textContent = "Creando cuenta…";
+      errorSeguridad.textContent = "";
+      let creada = false;
+      try {
+        const respuesta = await fetch(API + "/registro/entidad", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...datosCuenta, informacionEntidad: datosEntidad, password }),
+          signal: AbortSignal.timeout(20000)
+        });
+        const { token, ...usuario } = await respuesta.json();
+        if (!respuesta.ok || !token) {
+          errorSeguridad.textContent = respuesta.status >= 500
+            ? "No pudimos crear la cuenta. Intenta de nuevo."
+            : usuario.error || "No pudimos iniciar tu sesión.";
+          return;
+        }
+        localStorage.setItem("usuario", JSON.stringify(usuario));
+        localStorage.setItem("authToken", token);
+        window.location.href = "identidad.html?registro=1";
+        creada = true;
+      } catch {
+        errorSeguridad.textContent = "Revisa tu conexión e inténtalo de nuevo.";
+      } finally {
+        if (!creada) {
+          crear.disabled = editar.disabled = false;
+          crear.textContent = "Crear cuenta";
+        }
+      }
+    });
+  </script>
 </body>
 </html>

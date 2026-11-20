@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 
-<html>
+<html lang="es">
 <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>GO PARCE - Mural</title>
 
-  <!-- MAPA -->
-
-  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <!-- La clave se reutiliza desde crear-evento.html -->
+  <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCwsJ88IFnvM2Vj_a_fEaunsJosmRRX6to"></script>
 
   <style>
     body {
@@ -102,79 +102,92 @@
       border-radius: 10px;
     }
 
-  </style>
+  .mural-filtros-servicios{display:flex;flex-wrap:wrap;gap:8px}.mural-filtros-servicios>*{min-height:44px;max-width:100%}#fechaFinServicioVista{color:#42265a;background:#f2ecf7;border-radius:8px;padding:8px;margin:6px 0}#modalServicio .grid:has(#sDuracion){grid-column:1 / -1}</style>
 
+  <link rel="stylesheet" href="tema.css">
 </head>
 
-<body>
-
-<!-- SIDEBAR -->
-
-<div class="sidebar">
-
-  <h1>Mural</h1>
-
-<button onclick="volver()">← Volver</button>
-
-  <hr>
-
-  <h2>Configurar Muro</h2>
-
-  <div class="grid">
-    <label>Título:</label>
-    <input id="tituloMuro">
-  </div>
-
-  <div class="grid">
-    <label>Descripción:</label>
-    <input id="descripcionMuro">
-  </div>
-
-<button onclick="abrirMapa()">Seleccionar ubicación 📍</button>
-
-  <p id="coords"></p>
-
-<button onclick="guardarMuro()">Guardar Muro</button>
-
-  <hr>
-
-  <h2>Publicar</h2>
-
-<button onclick="abrirServicio()">+ Servicio / Actividad</button> <button onclick="abrirNoticia()">+ Noticia</button>
-
+<body class="mural-page">
+<div class="corner-back-wrap">
+  <button class="corner-back" type="button" onclick="volver()" aria-label="Volver al panel" title="Volver al panel"><span aria-hidden="true">←</span></button>
+  <span class="corner-back-label" aria-hidden="true">Volver al panel</span>
 </div>
 
-<!-- MURO -->
+<main class="mural-screen-layout">
+  <section class="mural-top-row" aria-label="Configuración y publicaciones">
+    <article class="mural-config-preview surface">
+      <div class="mural-config-form">
+        <header class="mural-section-heading">
+          <div><p class="mural-kicker">TU ESPACIO</p><h1>Mural</h1></div>
+        </header>
+        <h2>Configurar muro</h2>
+        <div class="mural-field">
+          <label for="tituloMuro">Título</label>
+          <input id="tituloMuro" placeholder="Ej.: Cultura y comunidad" oninput="actualizarVistaMuro()">
+        </div>
+        <div class="mural-field">
+          <label for="descripcionMuro">Descripción</label>
+          <textarea id="descripcionMuro" placeholder="Cuéntale a las personas sobre tu muro" oninput="actualizarVistaMuro()"></textarea>
+        </div>
+        <div class="mural-location-row">
+          <button type="button" class="btn-secondary" onclick="abrirMapa()">Seleccionar ubicación 📍</button>
+          <button type="button" onclick="guardarMuro()">Guardar muro</button>
+        </div>
+        <p id="coords" class="mural-coordinates">Selecciona una ubicación para tu muro.</p>
+      </div>
+      <div class="mural-live-preview" aria-label="Vista previa del muro">
+        <p class="mural-kicker">VISTA PREVIA</p>
+        <div class="mural-preview-card">
+          <span class="mural-preview-icon" aria-hidden="true">✦</span>
+          <h2 id="verTituloMuro">Sin título</h2>
+          <p id="visibilidadMuro" role="status">Consultando visibilidad…</p>
+          <p id="verDescripcionMuro">Aquí aparecerá la descripción de tu muro.</p>
+        </div>
+      </div>
+    </article>
 
-<div class="muro">
+    <aside class="mural-publish-actions" aria-label="Crear publicaciones">
+      <article class="mural-publish-card surface">
+        <span class="mural-action-icon" aria-hidden="true">＋</span>
+        <div><p class="mural-kicker">COMPARTE CON TU COMUNIDAD</p><h2>Servicio o actividad</h2><p>Publica una actividad, servicio o convocatoria.</p></div>
+        <button type="button" onclick="abrirServicio()">Publicar servicio</button>
+      </article>
+      <article class="mural-publish-card surface">
+        <span class="mural-action-icon mural-news-icon" aria-hidden="true">✎</span>
+        <div><p class="mural-kicker">MANTÉN INFORMADA A TU COMUNIDAD</p><h2>Noticia</h2><p>Comparte información y novedades de tu entidad.</p></div>
+        <button type="button" class="btn-secondary" onclick="abrirNoticia()">Publicar noticia</button>
+      </article>
+    </aside>
+  </section>
 
-  <h2 id="verTituloMuro">Sin título</h2>
-  <p id="verDescripcionMuro"></p>
+  <section class="mural-publications" aria-label="Publicaciones actuales">
+    <article class="mural-publication-section surface">
+      <header class="mural-list-heading"><div><p class="mural-kicker">ACTIVIDADES</p><h2 id="servicios-publicados">Servicios y actividades</h2></div><div class="mural-filtros-servicios"><input id="buscarServicio" class="filter-input" type="search" placeholder="Buscar servicio o código" aria-label="Buscar servicios"><select id="filtroServicio" aria-label="Filtrar servicios por estado"><option value="todos">Todos los servicios</option><option value="Activo">Activos</option><option value="Finalizado">Finalizados</option></select></div></header>
+      <div id="listaServicios" class="muro-grid mural-list-content"></div>
+    </article>
+    <article class="mural-publication-section surface">
+      <header class="mural-list-heading"><div><p class="mural-kicker">ACTUALIDAD</p><h2 id="noticias-publicadas">Noticias</h2></div><input id="buscarNoticia" class="filter-input" type="search" placeholder="Buscar noticia o código" aria-label="Buscar noticias"></header>
+      <div id="listaNoticias" class="muro-grid mural-list-content"></div>
+    </article>
+  </section>
+</main>
 
-  <hr>
-
-  <h3>Servicios / Actividades</h3>
-  <div id="listaServicios" class="muro-grid"></div>
-
-  <h3>Noticias</h3>
-  <div id="listaNoticias" class="muro-grid"></div>
-
-</div>
+<dialog id="detalleMural" class="gp-panel-dialog details-modal" role="dialog" aria-modal="true" aria-labelledby="detalleMuralTitulo" onclick="if(event.target===this)cerrarDetalleMural()"><div class="details-content"><button class="btn-secondary" type="button" onclick="cerrarDetalleMural()">Cerrar</button><div id="contenidoDetalleMural"></div></div></dialog>
 
 <!-- MODAL SERVICIO -->
 
-<div class="modal" id="modalServicio">
+<dialog class="gp-panel-dialog modal" id="modalServicio" aria-labelledby="tituloServicio">
   <div class="modal-content">
 
-```
-<h3>Nuevo Servicio</h3>
+<h3 id="tituloServicio">Nuevo Servicio</h3>
 
-<div class="grid"><label>Título:</label><input id="sTitulo"></div>
-<div class="grid"><label>Descripción:</label><input id="sDesc"></div>
+<div class="grid"><label for="sTitulo">Título:</label><input id="sTitulo"></div>
+<div class="grid"><label for="sDesc">Descripción:</label><textarea id="sDesc" placeholder="Describe el servicio o actividad"></textarea></div>
+<div class="grid"><label for="sDuracion">Duración de la publicación</label><select id="sDuracion" required aria-describedby="ayudaDuracionServicio fechaFinServicioVista"><option value="">Selecciona la duración</option><option value="1">1 semana · 7 días</option><option value="2">2 semanas · 14 días</option><option value="3">3 semanas · 21 días</option><option value="4">4 semanas · 28 días</option></select><small id="ayudaDuracionServicio">El plazo empieza al publicar. Al finalizar se conserva en tu historial.</small><p id="fechaFinServicioVista" class="field-note" role="status"></p></div>
 
 <!-- COSTO -->
 <div class="grid">
-  <label>Tiene costo:</label>
+  <label for="sCosto">Tiene costo:</label>
   <select id="sCosto" onchange="toggleCostoServicio()">
     <option value="no">No</option>
     <option value="si">Sí</option>
@@ -182,7 +195,7 @@
 </div>
 
 <div class="grid" id="campoValorServicio" style="display:none;">
-  <label>Valor:</label><input id="sValor">
+  <label for="sValor">Valor:</label><input id="sValor">
 </div>
 
 <!-- DIAS -->
@@ -195,7 +208,7 @@
 
 <!-- CUPOS -->
 <div class="grid">
-  <label>Cupos:</label>
+  <label for="sTipoCupo">Cupos:</label>
   <select id="sTipoCupo" onchange="toggleCupos()">
     <option value="abierto">Abierto</option>
     <option value="limitado">Limitado</option>
@@ -203,158 +216,231 @@
 </div>
 
 <div class="grid" id="campoCupos" style="display:none;">
-  <label>Cantidad:</label><input id="sCupos" maxlength="2">
+  <label for="sCupos">Cantidad:</label><input id="sCupos" maxlength="2">
 </div>
 
 <!-- LINK -->
 <div class="grid">
-  <label>Link:</label><input id="sLink">
+  <label for="sLink">Link:</label><input id="sLink">
 </div>
+<div class="grid publication-photo-picker"><label for="fotosServicio">Fotos del servicio (máximo 4)</label><input id="fotosServicio" type="file" accept="image/jpeg,image/png,image/webp" multiple><small>JPG, PNG o WebP; hasta 2 MB por foto. El plan puede establecer un máximo menor.</small><div id="vistaFotosServicio" class="publication-photo-previews"></div></div>
 
 <button onclick="guardarServicio()">Guardar</button>
 <button onclick="cerrarServicio()">Cancelar</button>
-```
 
   </div>
-</div>
+</dialog>
 
 <!-- MODAL NOTICIA -->
 
-<div class="modal" id="modalNoticia">
-  <div class="modal-content">
-
-```
-<h3>Nueva Noticia</h3>
-
-<div class="grid"><label>Título:</label><input id="nTitulo"></div>
-<div class="grid"><label>Descripción:</label><input id="nDesc"></div>
-
-<div class="grid">
-  <label>Tipo:</label>
-  <select id="nTipo">
-    <option>Cultural</option>
-    <option>Social</option>
-    <option>Educativa</option>
-    <option>Informativa</option>
-    <option>Convocatoria</option>
-    <option>Recreativa</option>
-  </select>
-</div>
-
-<div class="grid">
-  <label>Link:</label><input id="nLink">
-</div>
-
-<button onclick="guardarNoticia()">Guardar</button>
-<button onclick="cerrarNoticia()">Cancelar</button>
-```
-
+<dialog class="gp-panel-dialog modal" id="modalNoticia" aria-labelledby="tituloNoticia">
+  <div class="modal-content noticia-formulario">
+    <header class="noticia-cabecera"><h2 id="tituloNoticia">Crear noticia</h2><button type="button" class="noticia-cerrar" onclick="cerrarNoticia()" aria-label="Cerrar formulario de noticia">×</button></header>
+    <div class="noticia-campos">
+      <div class="grid noticia-ancho"><label for="nTitulo">Título</label><input id="nTitulo" placeholder="Dale un título a tu noticia"></div>
+      <div class="grid noticia-ancho"><label for="nDesc">Descripción</label><textarea id="nDesc" placeholder="Cuenta lo que tu comunidad necesita saber"></textarea></div>
+      <div class="grid"><label for="nTipo">Tipo de noticia</label><select id="nTipo"><option>Cultural</option><option>Social</option><option>Educativa</option><option>Informativa</option><option>Convocatoria</option><option>Recreativa</option></select></div>
+      <div class="grid"><label for="nLink">Enlace <span class="noticia-opcional">(opcional)</span></label><input id="nLink" type="url" placeholder="https://" inputmode="url"></div>
+      <section class="grid noticia-ancho" aria-labelledby="noticia-categorias-titulo"><div class="noticia-categorias-heading"><span id="noticia-categorias-titulo">Categorías</span><span id="noticiaSeleccion" role="status">0 de 5 seleccionadas</span></div><small>Elige de 1 a 5 para llegar a las personas interesadas.</small><div id="categoriasNoticia"></div><small id="noticiaCategoriaAviso" role="status"></small></section>
+      <div class="grid publication-photo-picker noticia-ancho"><label for="fotosNoticia">Fotos de la noticia</label><input id="fotosNoticia" type="file" accept="image/jpeg,image/png,image/webp" multiple><small>Hasta 4 fotos, según tu plan. JPG, PNG o WebP; máximo 2 MB por foto.</small><div id="vistaFotosNoticia" class="publication-photo-previews"></div></div>
+    </div>
+    <footer class="noticia-acciones"><button type="button" class="noticia-secundario" onclick="cerrarNoticia()">Cancelar</button><button type="button" onclick="guardarNoticia()">Publicar noticia</button></footer>
   </div>
-</div>
+</dialog>
 
 <!-- MAPA -->
 
-<div id="modalMapa" class="modal">
+<dialog id="modalMapa" class="gp-panel-dialog modal" aria-labelledby="tituloMapa">
   <div class="modal-content" style="width:80%;">
-    <h3>Selecciona ubicación</h3>
+    <h3 id="tituloMapa">Selecciona ubicación</h3>
     <div id="map"></div>
+    <p id="coordsMapa">Haz clic en el mapa para elegir un punto.</p>
+    <p id="direccionMapa"></p>
     <br>
     <button onclick="confirmarUbicacion()">Confirmar</button>
     <button onclick="cerrarMapa()">Cancelar</button>
   </div>
-</div>
+</dialog>
 
+<script src="publicaciones-fotos.js"></script>
+<script src="api-panel.js"></script>
+<script src="fechas-estados.js"></script>
+<script src="dialogos-panel.js"></script>
+<script src="estados-panel.js"></script>
+<script src="conexion-panel.js"></script>
+<script src="operaciones-panel.js"></script>
 <script>
 
-const API = "http://localhost:3000";
-const user = JSON.parse(localStorage.getItem("usuario"));
-if (!user) window.location.href = "index.html";
+const API = API_PANEL;
+const TOKEN = localStorage.getItem("authToken");
+let user = JSON.parse(localStorage.getItem("usuario") || "null");
+if (Array.isArray(user)) user = user[0];
+if (!TOKEN || !user || !user._id || !["negocio", "organizacion"].includes(String(user.tipo || "").toLowerCase())) window.location.replace("login.html");
+GPFotosPublicacion.configurar("fotosServicio", "vistaFotosServicio");
+GPFotosPublicacion.configurar("fotosNoticia", "vistaFotosNoticia");
 
 function volver() {
   window.location.href = "panel.html";
 }
 
-// ================= MAPA =================
-let map, marcador, lat = null, lng = null;
+// ================= MAPA GOOGLE =================
+let map, marcador, geocoder, lat = null, lng = null, direccionSeleccionada = "";
 
 function abrirMapa() {
-  modalMapa.style.display = "flex";
+  if (!window.google || !google.maps) {
+    alert("Google Maps no cargó. Revisa la clave y la configuración de Google Maps.");
+    return;
+  }
 
+  GPDialogos.abrir("modalMapa");
   setTimeout(() => {
+    const centro = lat !== null && lng !== null
+      ? { lat, lng }
+      : { lat: 4.6097, lng: -74.0817 };
+
     if (!map) {
-      map = L.map('map').setView([4.6097, -74.0817], 13);
-
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
-
-      map.on('click', function(e) {
-        lat = e.latlng.lat;
-        lng = e.latlng.lng;
-
-        if (marcador) map.removeLayer(marcador);
-        marcador = L.marker([lat, lng]).addTo(map);
+      map = new google.maps.Map(document.getElementById("map"), {
+        center: centro,
+        zoom: 13
       });
+      geocoder = new google.maps.Geocoder();
 
+      map.addListener("click", (evento) => {
+        if (!evento.latLng) return;
+        lat = evento.latLng.lat();
+        lng = evento.latLng.lng();
+        direccionSeleccionada = "";
+
+        if (marcador) marcador.setMap(null);
+        marcador = new google.maps.Marker({ position: { lat, lng }, map });
+        document.getElementById("coordsMapa").innerText =
+          `📍 Lat: ${lat.toFixed(5)} | Lng: ${lng.toFixed(5)}`;
+        document.getElementById("direccionMapa").innerText = "Buscando dirección…";
+
+        geocoder.geocode({ location: { lat, lng } }, (resultados, estado) => {
+          if (estado === "OK" && resultados && resultados[0]) {
+            direccionSeleccionada = resultados[0].formatted_address;
+            document.getElementById("direccionMapa").innerText = direccionSeleccionada;
+          } else {
+            document.getElementById("direccionMapa").innerText =
+              "No se pudo obtener la dirección; se guardarán las coordenadas.";
+          }
+        });
+      });
     } else {
-      map.invalidateSize();
+      google.maps.event.trigger(map, "resize");
+      map.setCenter(centro);
+    }
+
+    if (lat !== null && lng !== null) {
+      if (marcador) marcador.setMap(null);
+      marcador = new google.maps.Marker({ position: { lat, lng }, map });
+      document.getElementById("coordsMapa").innerText =
+        `📍 Lat: ${lat.toFixed(5)} | Lng: ${lng.toFixed(5)}`;
+      document.getElementById("direccionMapa").innerText = direccionSeleccionada;
     }
   }, 200);
 }
 
 function confirmarUbicacion() {
-  if (!lat || !lng) return alert("Selecciona un punto");
-
-  coords.innerText = `Ubicación ✔ (${lat.toFixed(5)}, ${lng.toFixed(5)})`;
+  if (lat === null || lng === null) return alert("Selecciona un punto en el mapa");
+  const detalle = direccionSeleccionada ? ` — ${direccionSeleccionada}` : "";
+  document.getElementById("coords").innerText =
+    `Ubicación ✔ (${lat.toFixed(5)}, ${lng.toFixed(5)})${detalle}`;
   cerrarMapa();
 }
 
 function cerrarMapa() {
-  modalMapa.style.display = "none";
+  GPDialogos.cerrar("modalMapa");
 }
 
 // ================= MURO =================
-async function guardarMuro() {
-  await fetch(API + "/muro", {
+function actualizarVistaMuro() {
+  const titulo = document.getElementById("tituloMuro").value.trim();
+  const descripcion = document.getElementById("descripcionMuro").value.trim();
+  document.getElementById("verTituloMuro").textContent = titulo || "Sin título";
+  document.getElementById("verDescripcionMuro").textContent = descripcion || "Aquí aparecerá la descripción de tu muro.";
+}
+
+async function guardarMuroDatos() {
+  if (lat === null || lng === null) {
+    alert("Selecciona la ubicación del muro antes de guardarlo.");
+    return;
+  }
+
+  const res = await GPConexion.solicitar(API + "/muro", {
     method: "POST",
-    headers: {"Content-Type":"application/json"},
+    headers: {"Content-Type":"application/json", "Authorization":"Bearer " + TOKEN},
     body: JSON.stringify({
       titulo: tituloMuro.value,
       descripcion: descripcionMuro.value,
       lat,
       lng,
+      direccion: direccionSeleccionada,
       usuario_id: user._id
     })
   });
 
-  cargarMuro();
+  if (!res.ok) {
+    const error = await res.json().catch(() => ({}));
+    alert(error.error || "No se pudo guardar el muro.");
+    return;
+  }
+
+  await cargarMuro();
+  GPConexion.informar("Mural guardado correctamente.");
 }
 
 async function cargarMuro() {
-  const res = await fetch(API + "/muro");
-  const data = await res.json();
+  const res = await GPConexion.solicitar(API + "/mis/muro", { headers: { "Authorization": "Bearer " + TOKEN } });
+  if (!res.ok) throw new Error("No se pudo cargar el mural.");
+  const miMuro = await res.json();
 
-  const miMuro = data.find(m => m.usuario_id == user._id);
-
+  const visibilidad = document.getElementById("visibilidadMuro");
+  visibilidad.textContent = miMuro ? GPEstados.visibilidad(miMuro) : "Sin publicar";
+  visibilidad.className = "status" + (miMuro?.moderacionRetirado ? " withdrawn" : "");
   if (miMuro) {
     verTituloMuro.innerText = miMuro.titulo;
     verDescripcionMuro.innerText = miMuro.descripcion;
     tituloMuro.value = miMuro.titulo;
     descripcionMuro.value = miMuro.descripcion;
+    actualizarVistaMuro();
+    if (miMuro.lat != null && miMuro.lng != null) {
+      lat = Number(miMuro.lat);
+      lng = Number(miMuro.lng);
+      direccionSeleccionada = miMuro.direccion || "";
+      const detalle = direccionSeleccionada ? ` — ${direccionSeleccionada}` : "";
+      document.getElementById("coords").innerText =
+        `Ubicación ✔ (${lat.toFixed(5)}, ${lng.toFixed(5)})${detalle}`;
+    }
   }
 }
 
 // ================= SERVICIOS =================
-async function guardarServicio() {
+async function guardarServicioDatos() {
+
+  if (!sTitulo.value.trim() || !sDesc.value.trim()) {
+    alert("Completa el título y la descripción del servicio.");
+    return;
+  }
+
+  const duracion = document.getElementById("sDuracion");
+  if (!/^[1-4]$/.test(duracion.value)) { duracion.reportValidity(); duracion.focus(); return; }
+  const fotosServicioSeleccionadas = Array.from(document.getElementById("fotosServicio").files || []);
+  try { await GPFotosPublicacion.validarPlan(API, TOKEN, fotosServicioSeleccionadas); }
+  catch (error) { alert(error.message || "No se pudieron validar las fotos."); return; }
 
   const codigo = "MS-" + Math.floor(Math.random()*9999);
 
-  await fetch(API + "/servicios", {
+  const res = await GPOperaciones.crear(API + "/servicios", {
     method: "POST",
-    headers: {"Content-Type":"application/json"},
+    headers: {"Content-Type":"application/json", "Authorization":"Bearer " + TOKEN},
     body: JSON.stringify({
       titulo: sTitulo.value,
       descripcion: sDesc.value,
       etiquetas: etiquetasServicio,
       dias: diasSeleccionados,
+      duracionSemanas: Number(duracion.value),
       costo: sCosto.value === "si" ? sValor.value : "gratis",
       cupos: sTipoCupo.value === "limitado" ? sCupos.value : "abierto",
       link: sLink.value,
@@ -363,143 +449,190 @@ async function guardarServicio() {
       usuario_id: user._id
     })
   });
+  const respuestaServicio = await res.json().catch(() => ({}));
+  if (!res.ok) { alert(respuestaServicio.error || `No se pudo guardar el servicio (HTTP ${res.status}).`); return; }
+  if (fotosServicioSeleccionadas.length) {
+    try { await GPFotosPublicacion.subir(API, TOKEN, "servicio", respuestaServicio._id, fotosServicioSeleccionadas); }
+    catch (error) {
+      const cargadas = Number(error.fotosGuardadas || 0);
+      GPFotosPublicacion.limpiar("fotosServicio", "vistaFotosServicio");
+      alert("El servicio quedó publicado, pero solo se guardaron " + cargadas + " de " + fotosServicioSeleccionadas.length + " fotos. Usa Completar fotos en el aviso de esta página; no vuelvas a publicar el servicio.");
+      window.GPFormulario?.publicado(true);
+      cerrarServicio(true); cargarServicios(); return;
+    }
+  }
+  GPFotosPublicacion.limpiar("fotosServicio", "vistaFotosServicio");
 
-  cerrarServicio();
+  window.GPFormulario?.publicado();
+  cerrarServicio(true);
   cargarServicios();
 }
 
 async function cargarServicios() {
-
-  const res = await fetch(API + "/servicios");
-  const data = await res.json();
-
-  listaServicios.innerHTML = "";
-
-  data
-    .filter(s => s.usuario_id == user._id)
-    .forEach(s => {
-
-      listaServicios.innerHTML += `
-        <div class="card">
-
-          <h3>${s.titulo}</h3>
-
-          <p><strong>Descripción:</strong> ${s.descripcion}</p>
-
-          <p><strong>Categorías:</strong> ${
-            s.etiquetas && s.etiquetas.length
-              ? s.etiquetas.join(", ")
-              : "No definidas"
-          }</p>
-
-          <p><strong>Días:</strong> ${
-            s.dias && s.dias.length
-              ? s.dias.join(", ")
-              : "No definidos"
-          }</p>
-
-          <p><strong>Costo:</strong> ${
-            s.costo === "gratis" ? "Gratuito" : "$" + s.costo
-          }</p>
-
-          <p><strong>Cupos:</strong> ${s.cupos}</p>
-
-          ${
-            s.link
-              ? `<p><a href="${s.link}" target="_blank">🔗 Ver más</a></p>`
-              : ""
-          }
-
-          <p><strong>Publicado:</strong> ${
-            new Date(s.fecha_publicacion).toLocaleDateString()
-          }</p>
-
-          <p>👥 Interesados: ${s.interesados || 0}</p>
-
-          <button onclick="impulsar('${s._id}')">Impulsar</button>
-
-        </div>
-      `;
-    });
-
+  try {
+    const res=await GPConexion.solicitar(API+"/mis/servicios", { headers: { "Authorization": "Bearer " + TOKEN } });if(!res.ok)throw new Error();
+    const data=await res.json();
+    serviciosPropios=(Array.isArray(data)?data:[]).filter(s=>String(s.usuario_id)===String(user._id));
+    filtrarServicios();
+    abrirDesdeInicio("servicio", serviciosPropios);
+  } catch { GPConexion.errorEn(listaServicios, "No se pudieron cargar los servicios.", cargarServicios); }
 }
 
 // ================= NOTICIAS =================
-async function guardarNoticia() {
+async function guardarNoticiaDatos() {
+
+  if (!nTitulo.value.trim() || !nDesc.value.trim()) {
+    alert("Completa el título y la descripción de la noticia.");
+    return;
+  }
+  if (!etiquetasNoticia.length) {
+    alert("Selecciona al menos una categoría para recomendar la noticia a personas interesadas.");
+    return;
+  }
+
+  const fotosNoticiaSeleccionadas = Array.from(document.getElementById("fotosNoticia").files || []);
+  try { await GPFotosPublicacion.validarPlan(API, TOKEN, fotosNoticiaSeleccionadas); }
+  catch (error) { alert(error.message || "No se pudieron validar las fotos."); return; }
 
   const codigo = "MN-" + Math.floor(Math.random()*9999);
 
-  await fetch(API + "/noticias", {
+  const res = await GPOperaciones.crear(API + "/noticias", {
     method: "POST",
-    headers: {"Content-Type":"application/json"},
+    headers: {"Content-Type":"application/json", "Authorization":"Bearer " + TOKEN},
     body: JSON.stringify({
       titulo: nTitulo.value,
       descripcion: nDesc.value,
       tipo: nTipo.value,
+      etiquetas: etiquetasNoticia,
       link: nLink.value,
       fecha_publicacion: new Date(),
       codigo,
       usuario_id: user._id
     })
   });
+  const respuestaNoticia = await res.json().catch(() => ({}));
+  if (!res.ok) { alert(respuestaNoticia.error || `No se pudo guardar la noticia (HTTP ${res.status}).`); return; }
+  if (fotosNoticiaSeleccionadas.length) {
+    try { await GPFotosPublicacion.subir(API, TOKEN, "noticia", respuestaNoticia._id, fotosNoticiaSeleccionadas); }
+    catch (error) {
+      const cargadas = Number(error.fotosGuardadas || 0);
+      GPFotosPublicacion.limpiar("fotosNoticia", "vistaFotosNoticia");
+      alert("La noticia quedó publicada, pero solo se guardaron " + cargadas + " de " + fotosNoticiaSeleccionadas.length + " fotos. Usa Completar fotos en el aviso de esta página; no vuelvas a publicar la noticia.");
+      window.GPFormulario?.publicado(true);
+      cerrarNoticia(true); cargarNoticias(); return;
+    }
+  }
+  GPFotosPublicacion.limpiar("fotosNoticia", "vistaFotosNoticia");
 
-  cerrarNoticia();
+  etiquetasNoticia = [];
+  actualizarSeleccionNoticias();
+  window.GPFormulario?.publicado();
+  cerrarNoticia(true);
   cargarNoticias();
 }
 
 async function cargarNoticias() {
-
-  const res = await fetch(API + "/noticias");
-  const data = await res.json();
-
-  listaNoticias.innerHTML = "";
-
-  data
-    .filter(n => n.usuario_id == user._id)
-    .forEach(n => {
-
-      listaNoticias.innerHTML += `
-        <div class="card">
-
-          <h3>${n.titulo}</h3>
-
-          <p><strong>Descripción:</strong> ${n.descripcion}</p>
-
-          <p><strong>Tipo:</strong> ${n.tipo}</p>
-
-          ${
-            n.link
-              ? `<p><a href="${n.link}" target="_blank">🔗 Ver noticia</a></p>`
-              : ""
-          }
-
-          <p><strong>Publicado:</strong> ${
-            new Date(n.fecha_publicacion).toLocaleDateString()
-          }</p>
-
-          <p>👥 Interesados: ${n.interesados || 0}</p>
-
-          <button onclick="impulsar('${n._id}')">Impulsar</button>
-
-        </div>
-      `;
-    });
-
+  try {
+    const res=await GPConexion.solicitar(API+"/mis/noticias", { headers: { "Authorization": "Bearer " + TOKEN } });if(!res.ok)throw new Error();
+    const data=await res.json();
+    noticiasPropias=(Array.isArray(data)?data:[]).filter(n=>String(n.usuario_id)===String(user._id));
+    filtrarNoticias();
+    abrirDesdeInicio("noticia", noticiasPropias);
+  } catch { GPConexion.errorEn(listaNoticias, "No se pudieron cargar las noticias.", cargarNoticias); }
 }
+
+let serviciosPropios=[], noticiasPropias=[];
+let firmaEstadosServicios="";
+function firmaServiciosActual(){return serviciosPropios.map(item=>String(item._id)+":"+estadoServicioMural(item)).join("|");}
+let entradaDesdeInicio = false;
+function abrirDesdeInicio(tipo, publicaciones) {
+  const parametros = new URLSearchParams(location.search);
+  if (entradaDesdeInicio || parametros.get("tipo") !== tipo || !parametros.has("publicacion")) return;
+  const item = publicaciones.find(p => String(p._id) === parametros.get("publicacion"));
+  entradaDesdeInicio = true;
+  if (item) abrirDetalleMural(item, tipo === "servicio" ? "Servicio" : "Noticia");
+  else alert("Esta publicación ya no está disponible.");
+}
+
+function textoSeguroMural(tag, texto, host){const el=document.createElement(tag);el.textContent=texto||"—";host.append(el);return el;}
+function estadoServicioMural(item){return GPFechasEstados.estadoServicio(item);}
+function visibilidadServicioMural(item){return !item.moderacionRetirado&&estadoServicioMural(item)==="Finalizado"?"En historial":GPEstados.visibilidad(item);}
+function fechaFinServicioMural(item){if(!item.fechaFinServicio)return "Sin duración asignada";const fecha=new Date(item.fechaFinServicio);return Number.isFinite(fecha.getTime())?fecha.toLocaleString("es-CO",{dateStyle:"medium",timeStyle:"short",timeZone:"America/Bogota"}):"Fecha por confirmar";}
+function actualizarDuracionServicio(){const host=document.getElementById("fechaFinServicioVista");try{const vigencia=GPFechasEstados.vigenciaServicio(document.getElementById("sDuracion").value);host.textContent="Si publicas ahora, finalizará el "+fechaFinServicioMural(vigencia);}catch(_){host.textContent="Selecciona entre 1 y 4 semanas.";}}
+document.getElementById("sDuracion").addEventListener("change",actualizarDuracionServicio);
+actualizarDuracionServicio();
+function fechaPublicacionMural(item){const fecha=item.fecha_publicacion||item.fecha_creacion;return fecha?new Date(fecha).toLocaleDateString("es-CO"):"Fecha no disponible";}
+function abrirDetalleMural(item,tipo){
+  const host=document.getElementById("contenidoDetalleMural");host.replaceChildren();
+  const titulo=document.createElement("h2");titulo.id="detalleMuralTitulo";titulo.textContent=item.titulo||tipo;host.append(titulo);const galeria=item.moderacionRetirado?null:GPFotosPublicacion.galeria(item.fotos,API);if(galeria)host.append(galeria);
+  const datos=tipo==="Servicio"?[["Descripción",item.descripcion],["Visibilidad",visibilidadServicioMural(item)],["Estado del servicio",estadoServicioMural(item)],["Duración",item.duracionSemanas?item.duracionSemanas+(item.duracionSemanas===1?" semana":" semanas"):"Sin duración asignada"],[estadoServicioMural(item)==="Finalizado"?"Finalizó":"Finaliza",fechaFinServicioMural(item)],["Categorías",(item.etiquetas||[]).join(", ")],["Días",(item.dias||[]).join(", ")],["Costo",item.costo==="gratis"?"Gratuito":item.costo?"$"+item.costo:"—"],["Cupos",item.cupos],["Interesados",item.interesados||0],["Código",item.codigo],["Publicado",fechaPublicacionMural(item)]]:[["Descripción",item.descripcion],["Visibilidad",GPEstados.visibilidad(item)],["Tipo",item.tipo],["Interesados",item.interesados||0],["Código",item.codigo],["Publicado",fechaPublicacionMural(item)]];
+  datos.forEach(([k,v])=>{const p=document.createElement("p"),b=document.createElement("strong");b.textContent=k+": ";p.append(b,document.createTextNode(v===0?"0":String(v||"—")));host.append(p);});
+  if(item.link){try{const url=new URL(item.link);if(["http:","https:"].includes(url.protocol)){const a=document.createElement("a");a.href=url.href;a.target="_blank";a.rel="noopener noreferrer";a.textContent=tipo==="Noticia"?"Abrir noticia":"Abrir enlace";host.append(a);}}catch{}}
+  GPFotosPublicacion.agregarControl(host, API, TOKEN, tipo.toLowerCase(), item);
+  GPDialogos.abrir("detalleMural");
+}
+function cerrarDetalleMural(){GPDialogos.cerrar("detalleMural");}
+function renderPublicacionesMural(items,host,consulta,tipo){
+  host.replaceChildren();const q=consulta.trim().toLocaleLowerCase("es");const visibles=items.filter(x=>(String(x.codigo||"")+" "+String(x.titulo||"")+" "+String(x.descripcion||"")).toLocaleLowerCase("es").includes(q));
+  if(!visibles.length){const p=document.createElement("p");p.className="empty-state";p.textContent=items.length?"No hay publicaciones para esta búsqueda.":"Aún no hay publicaciones.";host.append(p);return;}
+  visibles.sort((a,b)=>new Date(b.fecha_publicacion||b.fecha_creacion||0)-new Date(a.fecha_publicacion||a.fecha_creacion||0)).forEach(item=>{
+    const card=document.createElement("article");card.className="summary-card";textoSeguroMural("h3",item.titulo,card);const desc=textoSeguroMural("p",item.descripcion,card);desc.className="summary-desc";const galeria=item.moderacionRetirado?null:GPFotosPublicacion.galeria(item.fotos,API);if(galeria)card.append(galeria);
+    const meta=document.createElement("div");meta.className="summary-meta";const badge=document.createElement("span");badge.className="status"+(item.moderacionRetirado?" withdrawn":"");badge.textContent=tipo==="Servicio"?visibilidadServicioMural(item):GPEstados.visibilidad(item);meta.append(badge,document.createTextNode("Publicado: "+fechaPublicacionMural(item)));
+    if(tipo==="Servicio"){
+      const estado=estadoServicioMural(item),vigencia=document.createElement("span");vigencia.className="status"+(estado==="Finalizado"?" finished":"");vigencia.textContent=estado;meta.append(vigencia);
+      const fecha=document.createElement("span");fecha.textContent=(estado==="Finalizado"?"Finalizó: ":"Finaliza: ")+fechaFinServicioMural(item);meta.append(fecha);
+    }
+    if(item.impulsoActivo&&!item.moderacionRetirado&&(tipo!=="Servicio"||estadoServicioMural(item)==="Activo")){const impulso=document.createElement("span");impulso.className="status pending";impulso.textContent="Impulsado hasta "+fechaFinImpulsoMural(item.impulsoFin);meta.append(impulso);}
+    card.append(meta);
+    const actions=document.createElement("div");actions.className="summary-actions";const detail=document.createElement("button");detail.type="button";detail.className="btn-secondary";detail.textContent="Ver más";detail.onclick=()=>abrirDetalleMural(item,tipo);actions.append(detail);
+    if(!item.impulsoActivo&&!item.moderacionRetirado&&(tipo!=="Servicio"||estadoServicioMural(item)==="Activo")){const impulsar=document.createElement("button");impulsar.type="button";impulsar.textContent="Impulsar";impulsar.onclick=()=>impulsarPublicacionMural(tipo.toLowerCase(),item._id,impulsar);actions.append(impulsar);}
+    card.append(actions);host.append(card);
+  });
+}
+function filtrarServicios(){firmaEstadosServicios=firmaServiciosActual();const filtro=document.getElementById("filtroServicio").value;renderPublicacionesMural(serviciosPropios.filter(item=>filtro==="todos"||estadoServicioMural(item)===filtro),listaServicios,document.getElementById("buscarServicio").value,"Servicio");}
+document.getElementById("filtroServicio").addEventListener("change",filtrarServicios);
+setInterval(()=>{if(document.visibilityState==="visible"&&serviciosPropios.length&&firmaServiciosActual()!==firmaEstadosServicios&&!document.querySelector("dialog[open]"))filtrarServicios();},30000);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&serviciosPropios.length)filtrarServicios();});
+function filtrarNoticias(){renderPublicacionesMural(noticiasPropias,listaNoticias,document.getElementById("buscarNoticia").value,"Noticia");}
+document.getElementById("buscarServicio").addEventListener("input",filtrarServicios);
+document.getElementById("buscarNoticia").addEventListener("input",filtrarNoticias);
 
 
 // ================= IMPULSAR =================
-async function impulsar(id) {
-  await fetch(API + "/impulsar/" + id, { method:"POST" });
-  alert("Impulsado 🚀");
+function fechaFinImpulsoMural(valor){return valor?new Date(valor).toLocaleString("es-CO",{dateStyle:"short",timeStyle:"short"}):"";}
+async function impulsarPublicacionMural(tipo,id,boton) {
+  if(boton.disabled)return;
+  if(tipo==="servicio"&&estadoServicioMural(serviciosPropios.find(item=>String(item._id)===String(id))||{})!=="Activo"){filtrarServicios();alert("Este servicio ya finalizó.");return;}
+  boton.disabled=true;
+  boton.textContent="Activando…";
+  try {
+    const res = await GPOperaciones.crear(API + "/impulsar/" + encodeURIComponent(tipo) + "/" + encodeURIComponent(id), {
+      method:"POST",
+      headers: { "Authorization": "Bearer " + TOKEN }
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "No se pudo impulsar la publicación.");
+    alert("Impulso activado hasta " + fechaFinImpulsoMural(data.impulsoFin) + ".");
+    if(tipo==="servicio") await cargarServicios(); else await cargarNoticias();
+  } catch (error) {
+    alert(error.message || "No hubo conexión. Revisa el servidor e inténtalo de nuevo.");
+    boton.disabled=false;
+    boton.textContent="Impulsar";
+  }
 }
 
 // ================= MODALES =================
-function abrirServicio() { modalServicio.style.display = "flex"; }
-function cerrarServicio() { modalServicio.style.display = "none"; }
+function abrirServicio() { actualizarDuracionServicio(); GPDialogos.abrir("modalServicio"); }
+function cerrarServicio(confirmado = false) {
+ if(window.GPFormulario && !confirmado){parent.postMessage({tipo:"gp-formulario-cerrar"},location.origin);return;}
+ GPDialogos.cerrar("modalServicio", confirmado);
+}
 
-function abrirNoticia() { modalNoticia.style.display = "flex"; }
-function cerrarNoticia() { modalNoticia.style.display = "none"; }
+function abrirNoticia() { GPDialogos.abrir("modalNoticia"); }
+function cerrarNoticia(confirmado = false) {
+ if(window.GPFormulario && !confirmado){parent.postMessage({tipo:"gp-formulario-cerrar"},location.origin);return;}
+ GPDialogos.cerrar("modalNoticia", confirmado);
+}
 
 // ================= EXTRA =================
 
@@ -536,6 +669,75 @@ function toggleCupos() {
 
 // CATEGORIAS
 let etiquetasServicio = [];
+let etiquetasNoticia = [];
+
+function actualizarSeleccionNoticias() {
+  document.querySelectorAll("#categoriasNoticia .tag").forEach(boton => {
+    const activo = etiquetasNoticia.includes(boton.dataset.categoria);
+    boton.classList.toggle("selected", activo);
+    boton.setAttribute("aria-pressed", String(activo));
+  });
+  document.querySelectorAll("#categoriasNoticia details").forEach(grupo => {
+    const cantidad = grupo.querySelectorAll('[aria-pressed="true"]').length;
+    grupo.querySelector(".noticia-grupo-cantidad").textContent = cantidad ? `${cantidad} seleccionadas` : "";
+  });
+  document.getElementById("noticiaSeleccion").textContent = `${etiquetasNoticia.length} de 5 seleccionadas`;
+  document.getElementById("noticiaCategoriaAviso").textContent = "";
+}
+
+async function cargarCategoriasNoticia() {
+  const contenedor = document.getElementById("categoriasNoticia");
+  if (!contenedor) return;
+  contenedor.replaceChildren();
+  try {
+    const res = await GPConexion.solicitar(API + "/categorias");
+    if (!res.ok) throw new Error("No se pudieron cargar las categorías.");
+    const categorias = await res.json();
+    if (!categorias.length) throw new Error("Aún no hay categorías disponibles.");
+    categorias.forEach(categoria => {
+      const grupo = document.createElement("details");
+      const titulo = document.createElement("summary");
+      titulo.append(document.createTextNode(categoria.nombre || "Categoría"));
+      const cantidad = document.createElement("small");
+      cantidad.className = "noticia-grupo-cantidad";
+      titulo.append(cantidad);
+      grupo.append(titulo);
+      const opciones = document.createElement("div");
+      opciones.className = "noticia-etiquetas";
+      [...new Set([categoria.nombre, ...(categoria.subcategorias || [])].filter(Boolean))].forEach(nombre => {
+        const etiqueta = document.createElement("button");
+        etiqueta.type = "button";
+        etiqueta.className = "tag";
+        etiqueta.textContent = nombre;
+        etiqueta.dataset.categoria = nombre;
+        etiqueta.onclick = () => {
+          if (etiquetasNoticia.includes(nombre)) {
+            etiquetasNoticia = etiquetasNoticia.filter(item => item !== nombre);
+          } else {
+            if (etiquetasNoticia.length >= 5) {
+              document.getElementById("noticiaCategoriaAviso").textContent = "Ya elegiste 5. Quita una para seleccionar otra.";
+              return;
+            }
+            etiquetasNoticia.push(nombre);
+          }
+          actualizarSeleccionNoticias();
+        };
+        opciones.append(etiqueta);
+      });
+      grupo.append(opciones);
+      contenedor.append(grupo);
+    });
+    actualizarSeleccionNoticias();
+  } catch (error) {
+    const mensaje = document.createElement("p");
+    mensaje.textContent = error.message || "No se cargaron las categorías.";
+    const reintentar = document.createElement("button");
+    reintentar.type = "button";
+    reintentar.textContent = "Volver a cargar";
+    reintentar.onclick = cargarCategoriasNoticia;
+    contenedor.replaceChildren(mensaje, reintentar);
+  }
+}
 
 async function cargarCategoriasServicio() {
 
@@ -544,7 +746,7 @@ async function cargarCategoriasServicio() {
 
   try {
 
-    const res = await fetch(API + "/categorias");
+    const res = await GPConexion.solicitar(API + "/categorias");
 
     console.log("RESPUESTA API:", res);
 
@@ -566,7 +768,9 @@ async function cargarCategoriasServicio() {
       const card = document.createElement("div");
       card.className = "card";
 
-      card.innerHTML = `<strong>${cat.nombre}</strong>`;
+      const tituloCategoria = document.createElement("strong");
+      tituloCategoria.textContent = cat.nombre || "Categoría";
+      card.appendChild(tituloCategoria);
 
       const sub = document.createElement("div");
       sub.style.display = "none";
@@ -625,12 +829,25 @@ async function cargarCategoriasServicio() {
   }
 }
 
+window.addEventListener("gp:fotos-actualizadas", evento => {
+  if (evento.detail.tipo === "servicio") cargarServicios();
+  if (evento.detail.tipo === "noticia") cargarNoticias();
+});
 // INIT
-cargarMuro();
+cargarMuro().catch(error => GPConexion.informar(error.message, true, cargarMuro));
+actualizarVistaMuro();
 cargarServicios();
 cargarNoticias();
+const crearDesdeInicio = new URLSearchParams(location.search).get("crear");
+if (crearDesdeInicio === "servicio") abrirServicio();
+else if (crearDesdeInicio === "noticia") abrirNoticia();
 cargarCategoriasServicio();
+cargarCategoriasNoticia();
 
+
+async function guardarMuro() { return GPOperaciones.ejecutar("guardarMuro", document.querySelector('[onclick="guardarMuro()"]'), guardarMuroDatos); }
+async function guardarServicio() { return GPOperaciones.ejecutar("guardarServicio", document.querySelector('[onclick="guardarServicio()"]'), guardarServicioDatos); }
+async function guardarNoticia() { return GPOperaciones.ejecutar("guardarNoticia", document.querySelector('[onclick="guardarNoticia()"]'), guardarNoticiaDatos); }
 </script>
 
 </body>

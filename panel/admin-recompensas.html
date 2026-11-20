@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Catálogo de recompensas · GO PARCE</title>
+  <link rel="stylesheet" href="tema.css">
+  <style>
+    .rewards-page{min-height:100vh;padding:24px}.rewards-wrap{width:min(100%,1100px);margin:0 auto}.rewards-top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:22px}.reward-card{background:#fff;border:1px solid var(--gp-line);border-radius:18px;padding:20px;margin:14px 0;box-shadow:var(--gp-shadow)}.reward-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.field{display:flex;flex-direction:column;gap:6px}.field.wide{grid-column:1/-1}.field label{font-weight:700}.field input,.field select,.field textarea{width:100%;padding:11px;border:1px solid var(--gp-line);border-radius:9px;font:inherit}.field textarea{min-height:90px;resize:vertical}.field.check{flex-direction:row;align-items:center}.field.check input{width:18px;height:18px}.hint{color:var(--gp-muted);line-height:1.5}.refund-note{padding:12px;border-radius:10px;background:#fff7e8;color:#624500;line-height:1.5}.toolbar,.item-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.toolbar{margin:10px 0}.toolbar button,.item-actions button{padding:10px 14px}.reward-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px}.reward-item{border:1px solid var(--gp-line);border-radius:14px;padding:16px;background:#fff}.reward-item h3{margin:0 0 8px}.reward-meta{color:var(--gp-muted);line-height:1.6}.status{font-weight:700}.error{color:#a62d25}.success{color:#23713d}.hidden{display:none!important}@media(max-width:650px){.rewards-page{padding:14px}.rewards-top{align-items:flex-start;flex-direction:column}.reward-form{grid-template-columns:1fr}.field.wide{grid-column:auto}}
+  </style>
+</head>
+<body class="dashboard-page rewards-page">
+  <main class="rewards-wrap">
+    <header class="rewards-top">
+      <div><p class="auth-accent"><strong>GO PARCE</strong> · Consola administrativa</p><h1>Catálogo de recompensas</h1></div>
+      <a href="admin.html">← Volver a administración</a>
+    </header>
+    <section class="reward-card">
+      <strong>Regla por vencimiento</strong>
+      <p class="refund-note">Si el turista canjea el beneficio y lo pierde porque vence sin haberlo usado, se devolverá el 60 % de los puntos gastados. Si el negocio valida el QR y el beneficio se usa, no se devolverán puntos.</p>
+      <p class="hint">Vincula descuentos con una entidad, evento o servicio; configura campañas conjuntas con varias entidades. Los descuentos admiten porcentaje, valor fijo, 2 por 1 y 4 por 3. El administrador crea y modera beneficios, puede asignar puntos a turistas y revisar el historial; los turistas adquieren beneficios desde la app y presentan un QR de un solo uso para confirmar la entrega.</p>
+    </section>
+    <p id="estado" class="hint" role="status" aria-live="polite">Comprobando acceso…</p>
+    <section id="contenido" hidden>
+      <section class="reward-card" aria-labelledby="asignarPuntosTitulo">
+        <h2 id="asignarPuntosTitulo">Asignar puntos a un turista</h2>
+        <p class="hint">Puedes entregar entre 1 y 99 puntos por operación. La asignación queda en el historial del turista con el motivo y el administrador que la realizó.</p>
+        <form id="formAsignarPuntos" class="reward-form">
+          <div class="field wide"><label for="buscarTurista">Buscar por nombre, apellido o correo</label><input id="buscarTurista" minlength="3" maxlength="80" autocomplete="off" placeholder="Escribe al menos 3 caracteres"></div>
+          <div class="field wide toolbar"><button id="btnBuscarTurista" type="button">Buscar turista</button></div>
+          <div id="resultadosTuristas" class="field wide"></div>
+          <p id="turistaSeleccionado" class="field wide hint">Ningún turista seleccionado.</p>
+          <input id="turistaIdPuntos" type="hidden">
+          <div class="field"><label for="cantidadPuntosAdmin">Cantidad de puntos</label><input id="cantidadPuntosAdmin" type="number" min="1" max="99" step="1" required></div>
+          <div class="field wide"><label for="motivoPuntosAdmin">Motivo de la asignación</label><textarea id="motivoPuntosAdmin" minlength="4" maxlength="140" required placeholder="Ej.: compensación por una actividad aprobada"></textarea></div>
+          <div class="field wide toolbar"><button id="btnAsignarPuntos" type="submit">Asignar puntos</button></div>
+        </form>
+        <p id="mensajePuntosAdmin" class="hint" role="status" aria-live="polite"></p>
+      </section>
+      <section class="reward-card">
+        <h2>Historial de asignaciones manuales</h2>
+        <p class="hint">Últimas 100 operaciones: turista, cantidad, motivo y administrador responsable.</p>
+        <button id="btnActualizarHistorialPuntos" type="button">Actualizar historial</button>
+        <div id="historialPuntosAdmin" class="reward-list" aria-live="polite"></div>
+      </section>      <section class="reward-card">
+        <h2>Historial de canjes de beneficios</h2>
+        <p class="hint">Consulta adquisiciones recientes, estado de uso y devolución de puntos. Se muestran hasta los últimos 200 registros según el filtro.</p>
+        <div class="toolbar">
+          <label for="filtroCanjesAdmin">Estado</label>
+          <select id="filtroCanjesAdmin"><option value="todos">Todos</option><option value="activo">Pendientes</option><option value="usado">Usados</option><option value="vencido">Vencidos</option></select>
+          <button id="btnActualizarCanjesAdmin" type="button">Actualizar</button>
+        </div>
+        <div id="historialCanjesAdmin" class="reward-list" aria-live="polite"></div>
+      </section>      <section class="reward-card" aria-labelledby="formTitulo">
+        <h2 id="formTitulo">Crear beneficio</h2>
+        <form id="formRecompensa" class="reward-form">
+          <input id="recompensaId" type="hidden">
+          <div class="field"><label for="nombre">Nombre del beneficio</label><input id="nombre" required maxlength="100"></div>
+          <div class="field"><label for="tipo">Tipo de beneficio</label><select id="tipo"><option value="descuento">Descuento VIP</option><option value="experiencia">Experiencia</option><option value="evento_vip">Beneficio VIP para evento</option><option value="producto">Producto</option><option value="beneficio_goparce">Beneficio de GO PARCE</option></select></div>
+          <div class="field"><label for="fuenteTipo">Vincular con</label><select id="fuenteTipo"><option value="goparce">GO PARCE</option><option value="entidad">Entidad</option><option value="evento">Evento</option><option value="servicio">Servicio</option></select></div>
+          <div class="field hidden" id="campoFuente"><label id="etiquetaFuente" for="fuenteId">Selecciona la entidad</label><select id="fuenteId"></select></div>
+          <div class="field"><label for="costoPuntos">Costo en puntos</label><input id="costoPuntos" type="number" min="1" max="100000" step="1" value="50" required></div>
+          <div class="field"><label>Devolución si vence sin usar</label><div class="refund-note">60 % fijo, solo si caduca sin que el turista lo haya usado.</div></div>
+          <div class="field hidden" id="campoMecanica"><label for="mecanicaPromo">Mecánica del descuento</label><select id="mecanicaPromo"><option value="porcentaje">Porcentaje de descuento</option><option value="valor">Valor fijo en pesos</option><option value="2x1">2 por 1</option><option value="4x3">4 por 3</option></select></div>
+          <div class="field hidden" id="campoValorPromo"><label id="etiquetaValorPromo" for="valorPromo">Porcentaje</label><input id="valorPromo" type="number" min="1" max="100" step="0.01"></div>
+          <div class="field"><label for="maximoPorUsuario">Máximo de canjes por turista</label><input id="maximoPorUsuario" type="number" min="1" max="100" step="1" value="1" required></div>
+          <div class="field"><label for="estadoPremio">Estado</label><select id="estadoPremio"><option value="borrador">Borrador</option><option value="activo">Activo</option><option value="pausado">Pausado</option><option value="archivado">Archivado</option></select></div>
+          <div class="field check"><input id="campanaConjunta" type="checkbox"><label for="campanaConjunta">Es una campaña conjunta</label></div>
+          <div class="field hidden" id="campoParticipantes"><label for="participantes">Entidades participantes</label><select id="participantes" multiple size="4"></select><small>Selecciona una o más entidades además del proveedor principal.</small></div>
+          <div class="field"><label for="fechaInicio">Disponible desde</label><input id="fechaInicio" type="datetime-local"></div>
+          <div class="field"><label for="fechaFin">Vence el</label><input id="fechaFin" type="datetime-local"></div>
+          <div class="field"><label for="ubicacion">Lugar de uso (opcional)</label><input id="ubicacion" maxlength="240"></div>
+          <div class="field check"><input id="cantidadLimitada" type="checkbox"><label for="cantidadLimitada">Tiene cantidad limitada</label></div>
+          <div class="field hidden" id="campoCantidad"><label for="cantidadTotal">Unidades disponibles</label><input id="cantidadTotal" type="number" min="1" max="1000000" step="1" value="1"></div>
+          <div class="field wide"><label for="descripcion">Descripción</label><textarea id="descripcion" required maxlength="1200"></textarea></div>
+          <div class="field wide"><label for="condiciones">Condiciones de uso</label><textarea id="condiciones" maxlength="2000" placeholder="Describe restricciones, horario, reserva previa u otros requisitos."></textarea></div>
+          <div class="field wide refund-note">Condición que se informará al turista: si el beneficio vence sin haber sido usado, recibirá de vuelta el 60 % de los puntos gastados. El negocio confirmará el uso con el QR.</div>
+          <div class="field wide toolbar"><button id="guardar" type="submit">Guardar beneficio</button><button id="cancelarEdicion" type="button" class="hidden">Cancelar edición</button></div>
+        </form>
+        <p id="mensaje" class="hint" role="status" aria-live="polite"></p>
+      </section>
+      <section class="reward-card"><h2>Beneficios registrados</h2><div id="lista" class="reward-list"></div></section>
+    </section>
+  </main>
+  <script src="api-panel.js"></script>
+<script src="permisos-admin.js"></script>
+<script>
+    const API = API_PANEL,TOKEN=sessionStorage.getItem("goParceAdminToken");
+    const $=id=>document.getElementById(id), estado=$("estado"), contenido=$("contenido"), lista=$("lista"), mensaje=$("mensaje"), form=$("formRecompensa");
+    let entidades=[], eventos=[], servicios=[];
+    async function json(url,options={}){const r=await fetch(url,{...options,headers:{...(options.headers||{}),Authorization:"Bearer "+TOKEN}}),d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"No se pudo completar la acción.");return d;}
+    function texto(tag,clase,contenido){const n=document.createElement(tag);if(clase)n.className=clase;n.textContent=contenido;return n;}
+    function fechaEntrada(valor){if(!valor)return "";const d=new Date(valor);if(Number.isNaN(d.getTime()))return "";d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16);}
+    function fechaSalida(id){const valor=$(id).value;return valor?new Date(valor).toISOString():null;}
+    function nombreTipo(tipo){return ({descuento:"Descuento VIP",experiencia:"Experiencia",evento_vip:"Evento VIP",producto:"Producto",beneficio_goparce:"Beneficio GO PARCE"})[tipo]||tipo;}
+    function fuenteDescripcion(item){const mapa={entidad:entidades,evento:eventos,servicio:servicios},fuente=(mapa[item.fuenteTipo]||[]).find(x=>x.id===(item.fuenteId||item.entidad_id));return item.fuenteTipo==="goparce"?"GO PARCE":fuente?(fuente.nombre||fuente.titulo):item.proveedorNombre||"Entidad";}
+    function llenarSelect(select,items,etiqueta){select.replaceChildren();for(const item of items){const option=document.createElement("option");option.value=item.id;option.textContent=etiqueta(item);select.append(option);}}
+    function cambiarFuente(){const tipo=$("fuenteTipo").value, campo=$("campoFuente"), select=$("fuenteId"), listaFuente=tipo==="entidad"?entidades:tipo==="evento"?eventos:tipo==="servicio"?servicios:[];campo.classList.toggle("hidden",tipo==="goparce");$("etiquetaFuente").textContent=tipo==="entidad"?"Selecciona la entidad":tipo==="evento"?"Selecciona el evento":"Selecciona el servicio";llenarSelect(select,listaFuente,item=>tipo==="entidad"?item.nombre+" · "+item.tipo:item.titulo+" · "+item.entidad);actualizarParticipantes();}
+    function cambiarTipoBeneficio(){const soloEvento=$("tipo").value==="evento_vip",fuente=$("fuenteTipo");Array.from(fuente.options).forEach(option=>option.disabled=soloEvento&&option.value!=="evento");if(soloEvento)fuente.value="evento";cambiarFuente();cambiarMecanica();}
+    function actualizarParticipantes(){const conjunta=$("campanaConjunta").checked;$("campoParticipantes").classList.toggle("hidden",!conjunta);const tipo=$("fuenteTipo").value,fuente=$("fuenteId").value,items=tipo==="evento"?eventos:tipo==="servicio"?servicios:[],principal=tipo==="entidad"?fuente:items.find(item=>item.id===fuente)?.entidadId||"";const select=$("participantes"),seleccionados=new Set(Array.from(select.selectedOptions).map(option=>option.value));llenarSelect(select,entidades.filter(item=>item.id!==principal),item=>item.nombre+" · "+item.tipo);Array.from(select.options).forEach(option=>option.selected=seleccionados.has(option.value));select.required=conjunta;}
+    function cambiarMecanica(){const esDescuento=$("tipo").value==="descuento",mecanica=$("mecanicaPromo").value;$("campoMecanica").classList.toggle("hidden",!esDescuento);const requiereValor=esDescuento&&["porcentaje","valor"].includes(mecanica);$("campoValorPromo").classList.toggle("hidden",!requiereValor);$("valorPromo").required=requiereValor;$("valorPromo").min=mecanica==="valor"?"1":"1";$("valorPromo").max=mecanica==="valor"?"100000000":"100";$("valorPromo").step=mecanica==="valor"?"1":"0.01";$("etiquetaValorPromo").textContent=mecanica==="valor"?"Descuento en pesos colombianos":"Porcentaje de descuento";}
+    function mostrarCantidad(){const limitado=$("cantidadLimitada").checked;$("campoCantidad").classList.toggle("hidden",!limitado);$("cantidadTotal").required=limitado;}
+    function limpiar(){form.reset();$("recompensaId").value="";$("fuenteTipo").value="goparce";$("tipo").value="descuento";$("mecanicaPromo").value="porcentaje";$("costoPuntos").value="50";$("valorPromo").value="";$("maximoPorUsuario").value="1";$("estadoPremio").value="borrador";$("formTitulo").textContent="Crear beneficio";$("guardar").textContent="Guardar beneficio";$("cancelarEdicion").classList.add("hidden");cambiarTipoBeneficio();actualizarParticipantes();mostrarCantidad();}
+    function editar(item){if(!GPAdmin.puede("recompensas:editar"))return;$("recompensaId").value=item._id;$("nombre").value=item.nombre||"";$("tipo").value=item.tipo;$("descripcion").value=item.descripcion||"";$("condiciones").value=item.condiciones||"";$("costoPuntos").value=item.costoPuntos;$("fuenteTipo").value=item.fuenteTipo||(item.proveedorTipo==="entidad"?"entidad":"goparce");cambiarTipoBeneficio();$("fuenteId").value=item.fuenteId||item.entidad_id||"";$("campanaConjunta").checked=Boolean(item.campanaConjunta);actualizarParticipantes();const ids=new Set((item.entidadesParticipantes||[]).map(p=>p.entidad_id));Array.from($("participantes").options).forEach(option=>option.selected=ids.has(option.value));$("mecanicaPromo").value=item.mecanicaPromocion||"porcentaje";$("valorPromo").value=item.valorPromocion??"";cambiarMecanica();$("ubicacion").value=item.ubicacion||"";$("cantidadLimitada").checked=Boolean(item.cantidadLimitada);$("cantidadTotal").value=item.cantidadTotal||1;mostrarCantidad();$("maximoPorUsuario").value=item.maximoPorUsuario||1;$("fechaInicio").value=fechaEntrada(item.fechaInicio);$("fechaFin").value=fechaEntrada(item.fechaFin);$("estadoPremio").value=item.estado||"borrador";$("formTitulo").textContent="Editar beneficio";$("guardar").textContent="Guardar cambios";$("cancelarEdicion").classList.remove("hidden");window.scrollTo({top:0,behavior:"smooth"});}
+    function textoPromo(item){if(item.tipo!=="descuento")return "";return item.mecanicaPromocion==="porcentaje"?item.valorPromocion+"% de descuento":item.mecanicaPromocion==="valor"?"$"+item.valorPromocion+" COP de descuento":item.mecanicaPromocion==="2x1"?"2 por 1":item.mecanicaPromocion==="4x3"?"4 por 3":"Descuento";}
+    function pintar(items){lista.replaceChildren();if(!items.length){lista.append(texto("p","hint","Todavía no hay beneficios en el catálogo."));return;}for(const item of items){const card=document.createElement("article");card.className="reward-item";card.append(texto("h3","",item.nombre));card.append(texto("p","reward-meta",nombreTipo(item.tipo)+" · "+(item.proveedorNombre||"GO PARCE")+" · Vinculado a: "+fuenteDescripcion(item)+(item.campanaConjunta?" · Campaña conjunta":"")));if(item.campanaConjunta&&(item.entidadesParticipantes||[]).length)card.append(texto("p","reward-meta","Participan: "+item.entidadesParticipantes.map(p=>p.nombre).join(", ")));if(textoPromo(item))card.append(texto("p","reward-meta",textoPromo(item)));card.append(texto("p","reward-meta",item.costoPuntos+" puntos · Devuelve 60% si vence sin usarse"));const unidades=item.cantidadLimitada?Math.max(0,(item.cantidadTotal||0)-(item.cantidadCanjeada||0))+" unidades restantes":"Disponibilidad ilimitada";card.append(texto("p","reward-meta",unidades+" · Estado: "+item.estado));if(item.fechaFin)card.append(texto("p","reward-meta","Vence: "+new Date(item.fechaFin).toLocaleString("es-CO")));const actions=document.createElement("div");actions.className="item-actions";const edit=document.createElement("button");edit.type="button";edit.textContent="Editar";edit.hidden=!GPAdmin.puede("recompensas:editar");edit.addEventListener("click",()=>editar(item));actions.append(edit);card.append(actions);lista.append(card);}}
+    async function cargar(){const data=await json(API+"/admin/recompensas");entidades=data.entidades||[];eventos=data.eventos||[];servicios=data.servicios||[];cambiarFuente();pintar(data.recompensas||[]);}
+    $("fuenteTipo").addEventListener("change",cambiarFuente);$("fuenteId").addEventListener("change",actualizarParticipantes);$("campanaConjunta").addEventListener("change",actualizarParticipantes);$("tipo").addEventListener("change",cambiarTipoBeneficio);$("mecanicaPromo").addEventListener("change",cambiarMecanica);$("cantidadLimitada").addEventListener("change",mostrarCantidad);$("cancelarEdicion").addEventListener("click",limpiar);
+    form.addEventListener("submit",async e=>{e.preventDefault();if(!GPAdmin.puede("recompensas:editar"))return;mensaje.className="hint";mensaje.textContent="Guardando…";$("guardar").disabled=true;try{const fuenteTipo=$("fuenteTipo").value,mecanica=$("tipo").value==="descuento"?$("mecanicaPromo").value:"ninguno",campanaConjunta=$("campanaConjunta").checked;const body={nombre:$("nombre").value.trim(),tipo:$("tipo").value,descripcion:$("descripcion").value.trim(),condiciones:$("condiciones").value.trim(),costoPuntos:Number($("costoPuntos").value),fuenteTipo,fuenteId:fuenteTipo==="goparce"?"":$("fuenteId").value,campanaConjunta,entidadesParticipantes:campanaConjunta?Array.from($("participantes").selectedOptions).map(option=>option.value):[],mecanicaPromocion:mecanica,valorPromocion:["porcentaje","valor"].includes(mecanica)?Number($("valorPromo").value):null,ubicacion:$("ubicacion").value.trim(),cantidadLimitada:$("cantidadLimitada").checked,cantidadTotal:$("cantidadLimitada").checked?Number($("cantidadTotal").value):null,maximoPorUsuario:Number($("maximoPorUsuario").value),fechaInicio:fechaSalida("fechaInicio"),fechaFin:fechaSalida("fechaFin"),estado:$("estadoPremio").value};const id=$("recompensaId").value;const saved=await json(API+"/admin/recompensas"+(id?"/"+encodeURIComponent(id):""),{method:id?"PUT":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});mensaje.className="hint success";mensaje.textContent=saved.mensaje;limpiar();await cargar();}catch(error){mensaje.className="hint error";mensaje.textContent=error.message;}finally{$("guardar").disabled=false;}});
+    let operacionPuntosId = crypto.randomUUID();
+    const resultadosTuristas = $("resultadosTuristas"), mensajePuntosAdmin = $("mensajePuntosAdmin");
+    function mostrarMensajePuntos(texto, clase="hint") { mensajePuntosAdmin.className=clase; mensajePuntosAdmin.textContent=texto; }
+    $("btnBuscarTurista").addEventListener("click", async () => {
+      const termino=$("buscarTurista").value.trim();
+      if(termino.length<3){mostrarMensajePuntos("Escribe al menos 3 caracteres para buscar.","hint error");return;}
+      $("btnBuscarTurista").disabled=true; resultadosTuristas.replaceChildren();
+      try {
+        const usuarios=await json(API+"/admin/turistas?buscar="+encodeURIComponent(termino));
+        if(!usuarios.length){resultadosTuristas.textContent="No encontramos turistas con esos datos.";return;}
+        for(const usuario of usuarios){
+          const opcion=document.createElement("button");opcion.type="button";
+          opcion.textContent=usuario.nombre+" · "+usuario.correo;
+          opcion.style.display="block";opcion.style.width="100%";opcion.style.margin="6px 0";
+          opcion.addEventListener("click",()=>{
+            $("turistaIdPuntos").value=usuario.id;
+            $("turistaSeleccionado").textContent="Seleccionado: "+usuario.nombre+" · "+usuario.correo;
+            resultadosTuristas.replaceChildren();mostrarMensajePuntos("");
+          });
+          resultadosTuristas.append(opcion);
+        }
+        mostrarMensajePuntos("Selecciona la cuenta correcta antes de asignar puntos.");
+      } catch(error){mostrarMensajePuntos(error.message,"hint error");}
+      finally{$("btnBuscarTurista").disabled=false;}
+    });
+    $("formAsignarPuntos").addEventListener("submit",async evento=>{
+      evento.preventDefault();
+      const usuarioId=$("turistaIdPuntos").value;
+      const puntos=Number($("cantidadPuntosAdmin").value);
+      const motivo=$("motivoPuntosAdmin").value.trim();
+      if(!usuarioId){mostrarMensajePuntos("Busca y selecciona primero un turista.","hint error");return;}
+      if(!Number.isInteger(puntos)||puntos<1||puntos>99){mostrarMensajePuntos("La cantidad debe ser un entero entre 1 y 99.","hint error");return;}
+      const boton=$("btnAsignarPuntos");boton.disabled=true;mostrarMensajePuntos("Registrando la asignación…");
+      try{
+        const resultado=await json(API+"/admin/puntos/entregar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({usuarioId,puntos,motivo,operacionId:operacionPuntosId})});
+        mostrarMensajePuntos(resultado.mensaje+" · Saldo actual: "+resultado.saldoPuntos+" puntos.","hint success");
+        $("cantidadPuntosAdmin").value="";$("motivoPuntosAdmin").value="";operacionPuntosId=crypto.randomUUID();
+      }catch(error){mostrarMensajePuntos(error.message,"hint error");}
+      finally{boton.disabled=false;}
+    });    async function cargarHistorialPuntosAdmin(){
+      const host=$("historialPuntosAdmin");host.replaceChildren();
+      try{
+        const movimientos=await json(API+"/admin/puntos/asignaciones");
+        if(!movimientos.length){host.append(texto("p","hint","Todavía no hay asignaciones manuales."));return;}
+        for(const item of movimientos){
+          const card=document.createElement("article");card.className="reward-item";
+          card.append(texto("h3","",(item.puntos||0)+" puntos · "+(item.turista||"Turista")));
+          card.append(texto("p","reward-meta",item.correoTurista||""));
+          card.append(texto("p","reward-meta","Motivo: "+(item.motivo||"Sin motivo")));
+          card.append(texto("p","reward-meta","Administrador: "+(item.administrador||"Cuenta administrativa")));
+          card.append(texto("p","reward-meta",item.fecha?new Date(item.fecha).toLocaleString("es-CO"):"Fecha no disponible"));
+          host.append(card);
+        }
+      }catch(error){host.append(texto("p","error",error.message));}
+    }
+    $("btnActualizarHistorialPuntos").addEventListener("click",cargarHistorialPuntosAdmin);    function etiquetaEstadoCanje(estado){return estado==="activo"?"Pendiente de uso":estado==="usado"?"Usado":estado==="vencido"?"Vencido":estado;}
+    async function cargarCanjesAdmin(){
+      const host=$("historialCanjesAdmin");host.replaceChildren();
+      try{
+        const filtro=$("filtroCanjesAdmin").value;
+        const canjes=await json(API+"/admin/canjes-recompensas?estado="+encodeURIComponent(filtro));
+        if(!canjes.length){host.append(texto("p","hint","No hay canjes para este filtro."));return;}
+        for(const item of canjes){
+          const card=document.createElement("article");card.className="reward-item";
+          card.append(texto("h3","",item.beneficio||"Beneficio"));
+          card.append(texto("p","reward-meta","Estado: "+etiquetaEstadoCanje(item.estado)+" · Proveedor: "+(item.proveedor||"GO PARCE")));
+          card.append(texto("p","reward-meta","Turista: "+(item.turista||"Turista")+" · "+(item.correoTurista||"")));
+          card.append(texto("p","reward-meta","Puntos gastados: "+(item.puntosGastados||0)));
+          if(item.estado==="vencido")card.append(texto("p","reward-meta",item.reembolsoProcesado?"Puntos devueltos: "+(item.puntosDevueltos||0)+" (60 %)":"Reembolso pendiente de proceso"));
+          card.append(texto("p","reward-meta",item.fecha?"Adquirido: "+new Date(item.fecha).toLocaleString("es-CO"):"Fecha no disponible"));
+          if(item.usadoEn)card.append(texto("p","reward-meta","Uso confirmado: "+new Date(item.usadoEn).toLocaleString("es-CO")));
+          if(item.venceBeneficio)card.append(texto("p","reward-meta","Vencimiento: "+new Date(item.venceBeneficio).toLocaleString("es-CO")));
+          host.append(card);
+        }
+      }catch(error){host.append(texto("p","error",error.message));}
+    }
+    $("btnActualizarCanjesAdmin").addEventListener("click",cargarCanjesAdmin);
+    $("filtroCanjesAdmin").addEventListener("change",cargarCanjesAdmin);    async function iniciar(){if(!TOKEN){location.replace("admin-login.html");return;}try{GPAdmin.configurar(await json(API+"/admin/sesion"));await cargar();contenido.hidden=false;form.closest("section").hidden=!GPAdmin.puede("recompensas:editar");$("formAsignarPuntos").closest("section").hidden=!(GPAdmin.puede("puntos:editar")&&GPAdmin.puede("usuarios:leer"));$("historialPuntosAdmin").closest("section").hidden=!(GPAdmin.puede("puntos:leer")&&GPAdmin.puede("usuarios:leer"));$("historialCanjesAdmin").closest("section").hidden=!(GPAdmin.puede("recompensas:leer")&&GPAdmin.puede("usuarios:leer"));estado.textContent="Sesión administrativa activa.";if(GPAdmin.puede("puntos:leer")&&GPAdmin.puede("usuarios:leer"))cargarHistorialPuntosAdmin();if(GPAdmin.puede("recompensas:leer")&&GPAdmin.puede("usuarios:leer"))cargarCanjesAdmin();}catch(error){estado.className="hint error";estado.textContent=error.message;}}
+    limpiar();iniciar();
+  </script>
+</body>
+</html>

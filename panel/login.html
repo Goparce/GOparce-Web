@@ -1,109 +1,112 @@
 <!DOCTYPE html>
-
 <html lang="es">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Login</title>
-
-<style>
-body{
-  font-family: Arial;
-  padding:20px;
-}
-
-input,button{
-  width:100%;
-  padding:12px;
-  margin-top:10px;
-}
-
-.link{
-  margin-top:10px;
-  color:blue;
-  cursor:pointer;
-  display:block;
-}
-</style>
-
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Iniciar sesión | GO PARCE</title>
+  <link rel="stylesheet" href="tema.css">
+  <link rel="stylesheet" href="acceso.css">
 </head>
+<body class="auth-page login-page">
+  <main class="auth-card">
+    <header class="login-header">
+      <img class="login-logo" src="GO-PARCE-pin-y-nombre.png" alt="GO PARCE" width="2400" height="722">
+      <h1>Iniciar sesión</h1>
+      <p>Gestiona tu negocio u organización y conecta con tu comunidad.</p>
+    </header>
 
-<body>
+    <form class="login-form" id="login-form" method="post">
+      <div class="login-field">
+        <label for="correo">Correo electrónico</label>
+        <input id="correo" name="correo" type="email" autocomplete="username" autocapitalize="none" required>
+      </div>
 
-<h2>Iniciar Sesión</h2>
+      <div class="login-field">
+        <label for="password">Contraseña</label>
+        <div class="login-password">
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+          <button class="login-toggle" id="ver-clave" type="button" aria-label="Mostrar contraseña"
+                  aria-controls="password" title="Mostrar contraseña" data-visible="false">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/>
+              <circle cx="12" cy="12" r="2.6"/>
+              <path class="eye-slash" d="m3 3 18 18"/>
+            </svg>
+          </button>
+        </div>
+        <p class="login-recovery"><a href="recuperar.html">¿Olvidaste tu contraseña?</a></p>
+      </div>
 
-<input id="correo" placeholder="Correo">
-<input id="password" type="password" placeholder="Clave">
+      <p id="error" class="login-feedback" role="alert"></p>
+      <button class="login-submit" id="ingresar" type="submit">Iniciar sesión</button>
+    </form>
 
-<button onclick="login()">Ingresar</button>
+    <p class="login-register">¿Aún no tienes cuenta? <a href="registro.html">Regístrate</a></p>
+  </main>
 
-<span class="link" onclick="irRecuperar()">¿Olvidaste tu contraseña?</span>
-
-<hr>
-
-<span class="link" onclick="irRegistro()">Registrarse</span>
-
-<p id="error" style="color:red;"></p>
-
+  <script src="api-panel.js"></script>
 <script>
+    const API = API_PANEL;
+    const formulario = document.getElementById("login-form");
+    const correo = document.getElementById("correo");
+    const clave = document.getElementById("password");
+    const verClave = document.getElementById("ver-clave");
+    const ingresar = document.getElementById("ingresar");
+    const error = document.getElementById("error");
 
-const API="http://localhost:3000";
-
-async function login(){
-
-  const correo = document.getElementById("correo").value.trim();
-  const password = document.getElementById("password").value.trim();
-  const error = document.getElementById("error");
-
-  error.innerText = "";
-
-  if(!correo || !password){
-    error.innerText = "Completa todos los campos";
-    return;
-  }
-
-  try{
-
-    const res = await fetch(API + "/login",{
-      method:"POST",
-      headers:{ "Content-Type":"application/json"},
-      body:JSON.stringify({correo, password})
+    verClave.addEventListener("click", () => {
+      const visible = clave.type === "password";
+      const etiqueta = visible ? "Ocultar contraseña" : "Mostrar contraseña";
+      clave.type = visible ? "text" : "password";
+      verClave.dataset.visible = String(visible);
+      verClave.setAttribute("aria-label", etiqueta);
+      verClave.title = etiqueta;
     });
 
-    const data = await res.json();
+    formulario.addEventListener("submit", async (evento) => {
+      evento.preventDefault();
+      if (ingresar.disabled) return;
+      error.textContent = "";
+      if (!correo.value.trim() || !clave.value.trim()) {
+        error.textContent = "Escribe tu correo y contraseña para continuar.";
+        return;
+      }
 
-    if(!res.ok){
-      error.innerText = data.error || "Credenciales incorrectas";
-      return;
-    }
+      ingresar.disabled = true;
+      ingresar.textContent = "Iniciando sesión…";
+      let sesionIniciada = false;
+      try {
+        const respuesta = await fetch(API + "/login/entidad", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ correo: correo.value.trim(), password: clave.value })
+        });
+        const datos = await respuesta.json().catch(() => ({}));
+        if (!respuesta.ok) {
+          error.textContent = respuesta.status >= 500
+            ? "No pudimos iniciar sesión. Intenta de nuevo en unos minutos."
+            : datos.error || "Revisa tu correo y contraseña e inténtalo de nuevo.";
+          return;
+        }
 
-    // GUARDAR USUARIO
-    localStorage.setItem("usuario", JSON.stringify(data));
-
-    // REDIRECCIÓN SEGÚN TIPO
-    if(data.tipo === "negocio" || data.tipo === "organizacion"){
-      window.location.href = "panel.html";
-    }else{
-      window.location.href = "app.html";
-    }
-
-  }catch(err){
-    console.error(err);
-    error.innerText = "Error del servidor";
-  }
-}
-
-// IR A REGISTRO
-function irRegistro(){
-  window.location.href = "registroapp.html";
-}
-
-// IR A RECUPERAR
-function irRecuperar(){
-  window.location.href = "recuperar.html";
-}
-
-</script>
-
+        const { token, ...usuario } = datos;
+        if (!token) {
+          error.textContent = "No pudimos iniciar una sesión segura. Intenta de nuevo.";
+          return;
+        }
+        localStorage.setItem("usuario", JSON.stringify(usuario));
+        localStorage.setItem("authToken", token);
+        window.location.href = "panel.html";
+        sesionIniciada = true;
+      } catch {
+        error.textContent = "No pudimos iniciar sesión. Revisa tu conexión e inténtalo de nuevo.";
+      } finally {
+        if (!sesionIniciada) {
+          ingresar.disabled = false;
+          ingresar.textContent = "Iniciar sesión";
+        }
+      }
+    });
+  </script>
 </body>
 </html>

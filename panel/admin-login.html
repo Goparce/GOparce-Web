@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Administración segura · GO PARCE</title>
+  <link rel="stylesheet" href="tema.css">
+  <style>
+    body{min-height:100vh;display:grid;place-items:center;padding:20px}
+    .admin-auth{width:min(100%,440px);padding:32px;background:#fff;border:1px solid var(--gp-line);border-radius:20px;box-shadow:0 12px 36px rgba(66,38,90,.1)}
+    .admin-auth label{display:block;margin-top:16px}
+    .admin-auth input{width:100%;margin-top:7px}
+    .admin-auth button{width:100%;min-height:46px;margin-top:20px}
+    .admin-message{min-height:24px;margin-top:14px;color:#a62d25}
+    .admin-note{padding:12px 14px;background:#F7F6F8;border-radius:12px;color:var(--gp-muted);font-size:14px}
+  </style>
+</head>
+<body>
+  <main class="admin-auth">
+    <p class="auth-accent"><strong>GO PARCE</strong> · Administración</p>
+    <h1>Acceso administrativo</h1>
+    <p class="admin-note">Esta entrada es privada. Las cuentas de negocio, organización y turista no tienen acceso.</p>
+    <form id="formAdmin" autocomplete="on">
+      <label for="correoAdmin">Correo</label>
+      <input id="correoAdmin" type="email" autocomplete="username" required>
+      <label for="claveAdmin">Contraseña</label>
+      <input id="claveAdmin" type="password" autocomplete="current-password" required>
+      <button id="btnAdmin" type="submit">Ingresar</button>
+    </form>
+    <p id="mensajeAdmin" class="admin-message" role="status" aria-live="polite"></p>
+  </main>
+  <script src="api-panel.js"></script>
+<script>
+    const API = API_PANEL;
+    const CLAVE_TOKEN = "goParceAdminToken";
+    const CLAVE_USUARIO = "goParceAdminUser";
+    async function validarSesion() {
+      const token = sessionStorage.getItem(CLAVE_TOKEN);
+      if (!token) return;
+      try {
+        const respuesta = await fetch(API + "/admin/sesion", { headers: { Authorization: "Bearer " + token } });
+        if (respuesta.ok) location.replace("admin.html");
+        else if (respuesta.status === 401 || respuesta.status === 403) {
+          sessionStorage.removeItem(CLAVE_TOKEN);
+          sessionStorage.removeItem(CLAVE_USUARIO);
+        }
+      } catch (_) { /* La pantalla sigue disponible para reintentar el acceso. */ }
+    }
+    document.getElementById("formAdmin").addEventListener("submit", async evento => {
+      evento.preventDefault();
+      const boton = document.getElementById("btnAdmin");
+      const mensaje = document.getElementById("mensajeAdmin");
+      mensaje.textContent = "";
+      boton.disabled = true;
+      boton.textContent = "Validando…";
+      try {
+        const respuesta = await fetch(API + "/login/admin", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            correo: document.getElementById("correoAdmin").value.trim(),
+            password: document.getElementById("claveAdmin").value
+          })
+        });
+        const datos = await respuesta.json().catch(() => ({}));
+        if (!respuesta.ok || !datos.token) throw new Error(datos.error || "No se pudo iniciar sesión.");
+        sessionStorage.setItem(CLAVE_TOKEN, datos.token);
+        const { token, ...usuario } = datos;
+        sessionStorage.setItem(CLAVE_USUARIO, JSON.stringify(usuario));
+        location.replace("admin.html");
+      } catch (error) {
+        mensaje.textContent = error.message || "No hubo conexión con el servidor.";
+      } finally {
+        boton.disabled = false;
+        boton.textContent = "Ingresar";
+      }
+    });
+    validarSesion();
+  </script>
+</body>
+</html>

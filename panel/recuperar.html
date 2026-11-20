@@ -1,56 +1,259 @@
 <!DOCTYPE html>
-<html>
+<html lang="es">
 <head>
-  <title>Recuperar contraseña</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recuperar contraseña | GO PARCE</title>
+  <link rel="stylesheet" href="tema.css">
+  <link rel="stylesheet" href="acceso.css">
+  <style>
+    .recuperacion-ayuda {
+      display: block;
+      margin-top: 6px;
+      color: var(--gp-muted);
+      font-size: .875rem;
+      line-height: 1.5;
+    }
+    .recuperacion-acciones {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      column-gap: 12px;
+      margin-top: 12px;
+    }
+    .login-page .recuperacion-acciones button {
+      padding: 0 4px;
+      background: transparent;
+      color: var(--gp-blue-dark);
+      text-decoration: underline;
+      cursor: pointer;
+    }
+    .login-page .recuperacion-acciones button:hover:not(:disabled) {
+      background: var(--login-lavender);
+      box-shadow: none;
+      transform: none;
+    }
+    .login-page .recuperacion-acciones button:disabled { cursor: default; opacity: .7; }
+    .recuperacion-estado { margin: 0 0 10px; color: var(--gp-blue-dark); }
+    .recuperacion-estado:empty { margin: 0; }
+    .login-page .recuperacion-volver {
+      display: block;
+      margin-top: 24px;
+      text-align: center;
+    }
+    .login-page .recuperacion-volver.btn:hover { color: #fff; background: var(--gp-blue-dark); }
+  </style>
 </head>
-<body>
+<body class="auth-page login-page">
+  <main class="auth-card">
+    <header class="login-header">
+      <img class="login-logo" src="GO-PARCE-pin-y-nombre.png" alt="GO PARCE" width="2400" height="722">
+      <h1 id="titulo" tabindex="-1">Recuperar contraseña</h1>
+      <p id="introduccion">Escribe el correo de tu negocio u organización.</p>
+    </header>
 
-<h1>Recuperar contraseña</h1>
+    <form class="login-form" id="solicitar" method="post">
+      <div class="login-field">
+        <label for="correo">Correo electrónico</label>
+        <input id="correo" name="correo" type="email" autocomplete="email" autocapitalize="none" maxlength="254" required>
+      </div>
+      <p id="error-solicitud" class="login-feedback" role="alert"></p>
+      <button class="login-submit" id="enviar" type="submit">Enviar código</button>
+    </form>
 
-<button onclick="volver()">← Volver</button>
+    <form class="login-form" id="confirmar" method="post" hidden>
+      <div class="login-field">
+        <label for="codigo">Código del correo</label>
+        <input id="codigo" name="codigo" type="text" autocomplete="one-time-code" autocapitalize="none"
+               spellcheck="false" aria-describedby="ayuda-codigo" required>
+        <small class="recuperacion-ayuda" id="ayuda-codigo">Pega el código completo. Caduca en 15 minutos.</small>
+      </div>
+      <div class="login-field">
+        <label for="clave">Nueva contraseña</label>
+        <input id="clave" name="clave" type="password" autocomplete="new-password" minlength="12"
+               aria-describedby="ayuda-clave" required>
+        <small class="recuperacion-ayuda" id="ayuda-clave">Usa al menos 12 caracteres.</small>
+      </div>
+      <div class="login-field">
+        <label for="repetir">Confirma la contraseña</label>
+        <input id="repetir" name="repetir" type="password" autocomplete="new-password" required>
+      </div>
+      <p id="estado-envio" class="recuperacion-estado" role="status"></p>
+      <p id="error-confirmacion" class="login-feedback" role="alert"></p>
+      <button class="login-submit" id="actualizar" type="submit">Actualizar contraseña</button>
+      <div class="recuperacion-acciones">
+        <button id="cambiar-correo" type="button">Cambiar correo</button>
+        <button id="reenviar" type="button">Reenviar código</button>
+      </div>
+    </form>
 
-<hr>
+    <a class="recuperacion-volver" id="volver" href="login.html">Volver a iniciar sesión</a>
+  </main>
 
-<p>Ingresa tu correo:</p>
-
-<input id="correo" placeholder="Correo"><br><br>
-
-<button onclick="recuperar()">Recuperar</button>
-
-<p id="mensaje"></p>
-
+  <script src="api-panel.js"></script>
 <script>
+    const API = API_PANEL + "/clave/entidad";
+    const titulo = document.getElementById("titulo");
+    const introduccion = document.getElementById("introduccion");
+    const solicitud = document.getElementById("solicitar");
+    const confirmacion = document.getElementById("confirmar");
+    const correo = document.getElementById("correo");
+    const codigo = document.getElementById("codigo");
+    const clave = document.getElementById("clave");
+    const repetir = document.getElementById("repetir");
+    const enviar = document.getElementById("enviar");
+    const actualizar = document.getElementById("actualizar");
+    const reenviar = document.getElementById("reenviar");
+    const cambiarCorreo = document.getElementById("cambiar-correo");
+    const errorSolicitud = document.getElementById("error-solicitud");
+    const errorConfirmacion = document.getElementById("error-confirmacion");
+    const estadoEnvio = document.getElementById("estado-envio");
+    const volver = document.getElementById("volver");
+    const avisoCodigo = "Si el correo está registrado, recibirás un código.";
+    let correoSolicitado = "";
+    let ocupado = false;
+    let disponibleDesde = 0;
+    let reloj;
 
-const API = "http://localhost:3000";
+    function estadoPaso(encabezado, texto) {
+      titulo.textContent = encabezado;
+      introduccion.textContent = texto;
+      titulo.focus();
+    }
 
-function volver() {
-  window.location.href = "index.html";
-}
+    function estadoReenvio() {
+      const segundos = Math.max(0, Math.ceil((disponibleDesde - Date.now()) / 1000));
+      reenviar.disabled = ocupado || segundos > 0;
+      reenviar.textContent = segundos > 0 ? "Reenviar en " + segundos + " s" : "Reenviar código";
+      if (!segundos) clearInterval(reloj);
+    }
 
-async function recuperar() {
+    function cambiarCarga(cargando) {
+      ocupado = cargando;
+      enviar.disabled = cargando;
+      correo.readOnly = cargando;
+      codigo.readOnly = clave.readOnly = repetir.readOnly = cargando;
+      solicitud.setAttribute("aria-busy", String(cargando));
+      confirmacion.setAttribute("aria-busy", String(cargando));
+      actualizar.disabled = cargando;
+      cambiarCorreo.disabled = cargando;
+      estadoReenvio();
+    }
 
-  const correo = document.getElementById("correo").value;
+    async function llamar(ruta, datos) {
+      try {
+        const respuesta = await fetch(API + ruta, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(datos),
+          signal: AbortSignal.timeout(15000)
+        });
+        return respuesta.status;
+      } catch (error) {
+        return error.name === "TimeoutError" || error.name === "AbortError" ? 408 : 0;
+      }
+    }
 
-  const res = await fetch(API + "/recuperar", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({ correo })
-  });
+    function mensajeError(estado, respaldo) {
+      if (estado === 429) return "Hiciste varios intentos. Espera unos minutos y vuelve a intentar.";
+      if (estado === 503) return "La recuperación por correo no está disponible en este momento. Intenta más tarde.";
+      if (estado === 408) return "El servidor tardó demasiado en responder. Intenta de nuevo en un minuto.";
+      if (estado === 0) return "Revisa tu conexión e inténtalo de nuevo.";
+      return respaldo;
+    }
 
-  const data = await res.json();
+    async function solicitarCodigo(destino, nuevoPaso) {
+      if (ocupado || (!nuevoPaso && Date.now() < disponibleDesde)) return;
+      errorSolicitud.textContent = "";
+      errorConfirmacion.textContent = "";
+      estadoEnvio.textContent = "";
+      cambiarCarga(true);
+      if (nuevoPaso) enviar.textContent = "Enviando…";
+      else reenviar.textContent = "Enviando…";
+      const estado = await llamar("/solicitar", { correo: destino });
+      if (estado === 202) {
+        correoSolicitado = destino;
+        codigo.value = "";
+        disponibleDesde = Date.now() + 60_000;
+        clearInterval(reloj);
+        reloj = setInterval(estadoReenvio, 1000);
+        if (nuevoPaso) {
+          solicitud.hidden = true;
+          confirmacion.hidden = false;
+          estadoPaso("Crea una nueva contraseña", avisoCodigo);
+        } else {
+          estadoEnvio.textContent = avisoCodigo;
+          codigo.focus();
+        }
+      } else {
+        const error = nuevoPaso ? errorSolicitud : errorConfirmacion;
+        error.textContent = mensajeError(estado, estado === 400
+          ? "Revisa que el correo esté escrito correctamente."
+          : "No pudimos solicitar el código. Intenta de nuevo.");
+      }
+      enviar.textContent = "Enviar código";
+      cambiarCarga(false);
+    }
 
-  if (!res.ok) {
-    document.getElementById("mensaje").innerText = "Correo no encontrado";
-    return;
-  }
+    solicitud.addEventListener("submit", evento => {
+      evento.preventDefault();
+      solicitarCodigo(correo.value.trim(), true);
+    });
+    reenviar.addEventListener("click", () => solicitarCodigo(correoSolicitado, false));
+    cambiarCorreo.addEventListener("click", () => {
+      clearInterval(reloj);
+      confirmacion.reset();
+      confirmacion.hidden = true;
+      solicitud.hidden = false;
+      errorSolicitud.textContent = "";
+      estadoPaso("Recuperar contraseña", "Escribe el correo de tu negocio u organización.");
+      correo.focus();
+    });
 
-  document.getElementById("mensaje").innerText =
-    "Tu contraseña es: " + data.password;
-}
-
-</script>
-
+    confirmacion.addEventListener("submit", async evento => {
+      evento.preventDefault();
+      if (ocupado) return;
+      errorConfirmacion.textContent = "";
+      estadoEnvio.textContent = "";
+      const valorCodigo = codigo.value.replace(/[\s-]/g, "");
+      const password = clave.value;
+      if (!/^[a-f0-9]{24}$/i.test(valorCodigo)) {
+        errorConfirmacion.textContent = "Pega el código completo del correo.";
+        codigo.focus();
+        return;
+      }
+      if (!password.trim() || password.length < 12 || new TextEncoder().encode(password).length > 72) {
+        errorConfirmacion.textContent = password.trim() && password.length >= 12
+          ? "La contraseña es demasiado larga. Prueba una más corta."
+          : "Usa al menos 12 caracteres.";
+        clave.focus();
+        return;
+      }
+      if (password !== repetir.value) {
+        errorConfirmacion.textContent = "Las contraseñas no coinciden.";
+        repetir.focus();
+        return;
+      }
+      cambiarCarga(true);
+      actualizar.textContent = "Actualizando…";
+      const estado = await llamar("/confirmar", { correo: correoSolicitado, codigo: valorCodigo, password });
+      if (estado === 200) {
+        clearInterval(reloj);
+        confirmacion.reset();
+        confirmacion.hidden = true;
+        correo.value = "";
+        correoSolicitado = "";
+        volver.classList.add("btn");
+        volver.textContent = "Ir al inicio de sesión";
+        estadoPaso("Contraseña actualizada", "Ya puedes entrar al panel con tu nueva contraseña.");
+      } else {
+        errorConfirmacion.textContent = mensajeError(estado, estado === 400
+          ? "El código no es válido o ya venció. Revisa el correo o solicita otro código."
+          : "No pudimos actualizar la contraseña. Intenta de nuevo.");
+      }
+      actualizar.textContent = "Actualizar contraseña";
+      cambiarCarga(false);
+    });
+  </script>
 </body>
 </html>

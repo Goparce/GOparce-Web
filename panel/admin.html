@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Administración · GO PARCE</title>
+  <link rel="stylesheet" href="tema.css">
+  <style>
+    .admin-page{min-height:100vh;padding:24px}
+    .admin-wrap{width:min(100%,980px);margin:0 auto}
+    .admin-top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px}
+    .admin-card{padding:22px;background:#fff;border:1px solid var(--gp-line);border-radius:18px;box-shadow:var(--gp-shadow);margin:14px 0}
+    .admin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+    .admin-module-link{display:block;text-decoration:none;color:inherit}.admin-module-link:hover{border-color:var(--gp-blue)}.admin-module-link span{font-weight:700;color:var(--gp-blue)}.admin-module{padding:18px;background:#F7F6F8;border:1px solid var(--gp-line);border-radius:14px}.admin-module[hidden]{display:none}
+    .admin-muted{color:var(--gp-muted)}
+    .admin-error{padding:12px;background:#fff0ee;border-radius:10px;color:#a62d25}
+    .admin-top button{padding:11px 16px}
+    .admin-stats{grid-column:1/-1}.admin-stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-top:14px}.admin-stat{padding:14px;background:#fff;border:1px solid var(--gp-line);border-radius:12px}.admin-stat strong{display:block;font-size:24px;color:var(--gp-blue);margin-top:5px}.admin-filters{display:flex;align-items:end;flex-wrap:wrap;gap:12px;margin:16px 0}.admin-filters label{display:grid;gap:5px;font-size:14px;font-weight:700}.admin-filters input,.admin-filters select{min-height:40px;padding:7px;border:1px solid var(--gp-line);border-radius:8px}.admin-chart-card{margin-top:20px;padding:16px;background:#fff;border:1px solid var(--gp-line);border-radius:12px}.admin-chart{display:flex;align-items:stretch;gap:10px;overflow-x:auto;min-height:220px;padding:12px 4px 0;border-bottom:1px solid var(--gp-line)}.chart-period{display:flex;flex:0 0 66px;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px;min-height:205px}.chart-bars{display:flex;align-items:flex-end;justify-content:center;gap:3px;height:170px;width:100%;border-bottom:1px solid #b9c7cf}.chart-bar{width:12px;min-height:2px;border-radius:4px 4px 0 0}.chart-label{font-size: 14px;white-space:nowrap;color:var(--gp-muted)}.admin-chart[hidden]{display:none}.admin-legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size: 14px}.admin-legend span{display:flex;align-items:center;gap:5px}.legend-color{width:11px;height:11px;border-radius:3px}
+  </style>
+</head>
+<body class="dashboard-page admin-page">
+  <main class="admin-wrap">
+    <header class="admin-top">
+      <div><p class="auth-accent"><strong>GO PARCE</strong> · Consola administrativa</p><h1>Administración</h1></div>
+      <button id="btnSalir" type="button">Cerrar sesión</button>
+    </header>
+    <section id="estadoAdmin" class="admin-card" aria-live="polite">Comprobando la sesión administrativa…</section>
+    <section id="contenidoAdmin" hidden>
+      <div class="admin-card">
+        <h2 id="saludoAdmin">Cuenta administradora</h2>
+        <p id="rolAdmin" class="admin-muted"></p>
+        <p id="permisosAdmin" class="admin-muted"></p>
+      </div>
+      <div class="admin-grid">
+        <a class="admin-module admin-module-link" href="admin-planes.html"><h3>Planes y cuotas</h3><p class="admin-muted">Configura los límites mensuales y las funciones de Gratis, Bronce, Plata, Oro y Full.</p><span>Abrir configuración →</span></a><a class="admin-module admin-module-link" href="admin-impulsos-notificaciones.html"><h3>Informe de impulsos y notificaciones</h3><p class="admin-muted">Consulta impulsos activados, destacados vigentes y avisos generados o leídos.</p><span>Abrir informe →</span></a><a class="admin-module admin-module-link" href="admin-publicaciones.html"><h3>Informe de publicaciones</h3><p class="admin-muted">Consulta eventos, servicios, noticias, cupones y mural por período y tipo.</p><span>Abrir informe →</span></a><a class="admin-module admin-module-link" href="admin-entidades.html"><h3>Entidades, planes y actividad</h3><p class="admin-muted">Consulta la actividad, los datos públicos y las reglas por negocio u organización; edita su plan desde la misma vista.</p><span>Ver tabla y administrar planes →</span></a>
+        <a class="admin-module admin-module-link" href="admin-puntos-beneficios.html"><h3>Informe de puntos, cupones y beneficios</h3><p class="admin-muted">Consulta movimientos fechados de puntos, adquisiciones, redenciones y beneficios.</p><span>Abrir informe →</span></a><a class="admin-module admin-module-link" href="admin-puntos.html"><h3>Puntos y recompensas</h3><p class="admin-muted">Edita los puntos por acción y sus límites. Los cambios quedan registrados y aplican a premios futuros.</p><span>Configurar reglas →</span></a>
+        <a class="admin-module admin-module-link" href="admin-recompensas.html"><h3>Catálogo de beneficios</h3><p class="admin-muted">Crea y modera descuentos VIP, experiencias, beneficios para eventos y premios de GO PARCE.</p><span>Administrar catálogo →</span></a>
+        <a id="moduloUsuariosAdmin" class="admin-module admin-module-link" href="admin-usuarios.html" hidden><h3>Usuarios turistas</h3><p class="admin-muted">Consulta perfiles, intereses, puntos, cupones, beneficios y actividad agregada.</p><span>Ver usuarios →</span></a>
+        <article class="admin-module" hidden><h3>Accesos administrativos</h3><p class="admin-muted">Los permisos de moderación, planes, usuarios y estadísticas se gestionarán aquí.</p></article>
+        <a class="admin-module admin-module-link" href="admin-moderacion.html"><h3>Moderación de contenido</h3><p class="admin-muted">Modera publicaciones y accede a las solicitudes de verificación de identidad.</p><span>Administrar moderación →</span></a>
+        <article class="admin-module admin-stats"><h3>Estadísticas generales</h3><p class="admin-muted">Resumen agregado. Las tendencias usan fechas registradas y no reconstruyen actividad histórica que no se guardó.</p><div class="admin-filters"><label>Desde <input id="fechaDesdeStats" type="date"></label><label>Hasta <input id="fechaHastaStats" type="date"></label><label>Gráfica por <select id="periodoStats"><option value="semana">Semana</option><option value="mes">Mes</option></select></label><button id="aplicarFiltrosStats" type="button">Actualizar informe</button></div><p id="estadoEstadisticas" class="admin-muted" role="status" aria-live="polite">Esperando permisos…</p><div id="resumenEstadisticas" class="admin-stat-grid" hidden></div><section class="admin-chart-card"><h4>Registros nuevos</h4><p class="admin-muted">Cuentas creadas por período, separadas por tipo.</p><div id="graficaRegistros" class="admin-chart" role="img" aria-label="Gráfica de registros nuevos" hidden></div><div id="leyendaRegistros" class="admin-legend"></div></section><section class="admin-chart-card"><h4>Publicaciones creadas</h4><p class="admin-muted">Eventos, servicios, noticias y cupones creados por período.</p><div id="graficaPublicaciones" class="admin-chart" role="img" aria-label="Gráfica de publicaciones creadas" hidden></div><div id="leyendaPublicaciones" class="admin-legend"></div></section></article>
+      </div>
+    </section>
+  </main>
+  <script src="api-panel.js"></script>
+<script src="permisos-admin.js"></script>
+<script>
+    const API = API_PANEL;
+    const CLAVE_TOKEN = "goParceAdminToken";
+    const CLAVE_USUARIO = "goParceAdminUser";
+    const token = sessionStorage.getItem(CLAVE_TOKEN);
+    const estado = document.getElementById("estadoAdmin");
+    function salirLocal() {
+      sessionStorage.removeItem(CLAVE_TOKEN);
+      sessionStorage.removeItem(CLAVE_USUARIO);
+      location.replace("admin-login.html");
+    }
+    const coloresGraficas = ["#1d5278", "#d75a4a", "#3d8b68", "#d1a02b"];
+    const nombreSeriesRegistro = [["usuario", "Turistas"], ["negocio", "Negocios"], ["organizacion", "Organizaciones"]];
+    const nombreSeriesPublicacion = [["eventos", "Eventos"], ["servicios", "Servicios"], ["noticias", "Noticias"], ["cupones", "Cupones"]];
+    function dibujarGrafica(id, leyendaId, filas, grupo, series) {
+      const contenedorGrafica = document.getElementById(id);
+      const leyenda = document.getElementById(leyendaId);
+      contenedorGrafica.replaceChildren();
+      leyenda.replaceChildren();
+      const maximo = Math.max(1, ...filas.flatMap(fila => series.map(([clave]) => Number(fila[grupo]?.[clave] || 0))));
+      series.forEach(([clave, etiqueta], indice) => {
+        const item = document.createElement("span");
+        const muestra = document.createElement("i");
+        muestra.className = "legend-color";
+        muestra.style.backgroundColor = coloresGraficas[indice % coloresGraficas.length];
+        item.append(muestra, document.createTextNode(etiqueta));
+        leyenda.append(item);
+      });
+      for (const fila of filas) {
+        const periodo = document.createElement("div");
+        periodo.className = "chart-period";
+        const barras = document.createElement("div");
+        barras.className = "chart-bars";
+        for (let indice = 0; indice < series.length; indice++) {
+          const [clave, etiqueta] = series[indice];
+          const valor = Number(fila[grupo]?.[clave] || 0);
+          const barra = document.createElement("div");
+          barra.className = "chart-bar";
+          barra.style.height = Math.max(valor ? 3 : 1, Math.round(valor / maximo * 160)) + "px";
+          barra.style.backgroundColor = coloresGraficas[indice % coloresGraficas.length];
+          barra.title = etiqueta + ": " + valor.toLocaleString("es-CO");
+          barra.setAttribute("aria-label", barra.title);
+          barras.append(barra);
+        }
+        const etiquetaFecha = new Date(fila.fecha).toLocaleDateString("es-CO", {
+          timeZone: "America/Bogota", day: "2-digit", month: "short",
+          ...(document.getElementById("periodoStats").value === "mes" ? { year: "2-digit" } : {})
+        });
+        const texto = document.createElement("span");
+        texto.className = "chart-label";
+        texto.textContent = etiquetaFecha;
+        periodo.append(barras, texto);
+        contenedorGrafica.append(periodo);
+      }
+      contenedorGrafica.hidden = !filas.length;
+      if (!filas.length) contenedorGrafica.textContent = "Sin movimientos en el período seleccionado.";
+    }
+    async function cargarEstadisticas(permisos, rol) {
+      const estadoStats = document.getElementById("estadoEstadisticas");
+      const contenedor = document.getElementById("resumenEstadisticas");
+      if (rol !== "superadmin" && !permisos.includes("estadisticas:leer")) {
+        estadoStats.textContent = "Tu cuenta no tiene permiso para consultar estas estadísticas.";
+        return;
+      }
+      estadoStats.textContent = "Cargando informe…";
+      estadoStats.classList.remove("admin-error");
+      try {
+        const parametros = new URLSearchParams({
+          desde: document.getElementById("fechaDesdeStats").value,
+          hasta: document.getElementById("fechaHastaStats").value,
+          periodo: document.getElementById("periodoStats").value
+        });
+        const respuesta = await fetch(API + "/admin/estadisticas?" + parametros.toString(), {
+          headers: { Authorization: "Bearer " + token }
+        });
+        const datos = await respuesta.json().catch(() => ({}));
+        if (!respuesta.ok) throw new Error(datos.error || "No se pudo cargar el informe.");
+        const metricas = [
+          ["Turistas registrados", datos.usuarios?.turistas],
+          ["Negocios registrados", datos.usuarios?.negocios],
+          ["Organizaciones registradas", datos.usuarios?.organizaciones],
+          ["Eventos · total", datos.publicaciones?.eventos],
+          ["Servicios · total", datos.publicaciones?.servicios],
+          ["Noticias · total", datos.publicaciones?.noticias],
+          ["Cupones · total", datos.publicaciones?.cupones],
+          ["Publicaciones del período", datos.publicaciones?.totalPeriodo],
+          ["Registros del período", datos.actividad?.registrosPeriodo],
+          ["Seguimientos activos · total", datos.actividad?.seguimientosActivos],
+          ["Intereses acumulados en eventos", datos.actividad?.interesesAcumuladosEnEventos],
+          ["Comentarios de eventos · total", datos.actividad?.comentariosAcumuladosEventos],
+          ["Notificaciones activas", datos.actividad?.notificacionesActivas],
+          ["Puntos otorgados · total", datos.puntos?.otorgados],
+          ["Puntos canjeados · total", datos.puntos?.canjeados]
+        ];
+        contenedor.replaceChildren();
+        for (const [etiqueta, valor] of metricas) {
+          const tarjeta = document.createElement("div");
+          tarjeta.className = "admin-stat";
+          const nombre = document.createElement("span");
+          nombre.textContent = etiqueta;
+          const numero = document.createElement("strong");
+          numero.textContent = Number(valor || 0).toLocaleString("es-CO");
+          tarjeta.append(nombre, numero);
+          contenedor.append(tarjeta);
+        }
+        dibujarGrafica("graficaRegistros", "leyendaRegistros", datos.tendencia || [], "registros", nombreSeriesRegistro);
+        dibujarGrafica("graficaPublicaciones", "leyendaPublicaciones", datos.tendencia || [], "publicaciones", nombreSeriesPublicacion);
+        const rango = datos.rango || {};
+        estadoStats.textContent = "Período: " + new Date(rango.desde).toLocaleDateString("es-CO", { timeZone: "America/Bogota" }) +
+          " – " + new Date(rango.hasta).toLocaleDateString("es-CO", { timeZone: "America/Bogota" }) +
+          ". Actualizado: " + new Date(datos.actualizadoEn).toLocaleString("es-CO");
+        contenedor.hidden = false;
+      } catch (error) {
+        estadoStats.textContent = error.message || "No se pudo cargar el informe.";
+        estadoStats.classList.add("admin-error");
+      }
+    }
+    function inicializarFiltrosEstadisticas() {
+      const formato = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota", year: "numeric", month: "2-digit", day: "2-digit" });
+      const hoy = formato.format(new Date());
+      const inicio = new Date(Date.now() - 29 * 86400000);
+      document.getElementById("fechaHastaStats").value = hoy;
+      document.getElementById("fechaDesdeStats").value = formato.format(inicio);
+      document.getElementById("aplicarFiltrosStats").addEventListener("click", () => {
+        cargarEstadisticas(window.permisosEstadisticas || [], window.rolEstadisticas || "");
+      });
+    }
+    document.getElementById("btnSalir").addEventListener("click", async evento => {
+      const boton = evento.currentTarget;
+      boton.disabled = true;
+      let confirmado = false;
+      try {
+        if (token) {
+          const respuesta = await fetch(API + "/logout", {
+            method: "POST",
+            headers: { Authorization: "Bearer " + token }
+          });
+          confirmado = respuesta.ok;
+        }
+      } catch (_) { }
+      if (!confirmado) {
+        alert("La sesión local se cerrará, pero el servidor no confirmó la revocación. El token podría seguir vigente hasta su expiración.");
+      }
+      salirLocal();
+    });
+    async function iniciar() {
+      if (!token) return salirLocal();
+      try {
+        const respuesta = await fetch(API + "/admin/sesion", { headers: { Authorization: "Bearer " + token } });
+        const datos = await respuesta.json().catch(() => ({}));
+        if (respuesta.status === 401 || respuesta.status === 403) return salirLocal();
+        if (!respuesta.ok) throw new Error(datos.error || "No se pudo validar el acceso.");
+        document.getElementById("saludoAdmin").textContent = "Hola, " + (datos.nombre || datos.correo || "administrador");
+        document.getElementById("rolAdmin").textContent = "Rol: " + (datos.rolAdmin || "Sin asignar");
+        document.getElementById("permisosAdmin").textContent =
+          "Permisos: " + ((datos.permisosAdmin || []).join(", ") || "Sin permisos asignados");
+        estado.textContent = "Sesión administrativa activa.";
+        estado.classList.remove("admin-error");
+        document.getElementById("contenidoAdmin").hidden = false;
+        GPAdmin.configurar(datos);
+        GPAdmin.menu(document.getElementById("contenidoAdmin"));
+        const permisos = datos.permisosAdmin || [];
+        document.getElementById("moduloUsuariosAdmin").hidden = datos.rolAdmin !== "superadmin" && !permisos.includes("usuarios:leer");
+        window.permisosEstadisticas = datos.permisosAdmin || [];
+        window.rolEstadisticas = datos.rolAdmin || "";
+        if (GPAdmin.puede("estadisticas:leer")) {
+          inicializarFiltrosEstadisticas();
+          cargarEstadisticas(window.permisosEstadisticas, window.rolEstadisticas);
+        }
+      } catch (error) {
+        estado.textContent = error.message || "No se pudo conectar. Revisa el backend e inténtalo de nuevo.";
+        estado.classList.add("admin-error");
+      }
+    }
+    iniciar();
+  </script>
+</body>
+</html>

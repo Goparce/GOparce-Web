@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Moderación · GO PARCE</title><link rel="stylesheet" href="tema.css"><style>
+.admin-page{min-height:100vh;padding:24px}.wrap{width:min(100%,1120px);margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.card{background:#fff;border:1px solid var(--gp-line);border-radius:16px;padding:18px;margin:14px 0;box-shadow:var(--gp-shadow)}.filters{display:flex;flex-wrap:wrap;gap:12px;align-items:end}.filters label,.reason{display:grid;gap:5px;font-weight:600}.filters input,.filters select,.reason select,.reason input{min-height:38px;padding:7px;border:1px solid var(--gp-line);border-radius:8px}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:850px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--gp-line);vertical-align:top}th{background:#F7F6F8}.muted{color:var(--gp-muted)}.msg{padding:10px;border-radius:8px}.error{background:#fff0ee;color:#a62d25}.actions{display:flex;gap:8px;align-items:end;flex-wrap:wrap}.actions button{white-space:nowrap}.reason{font-size: 14px}.detail{width:150px}.badge{font-weight:700}.gone{color:#a62d25}.visible{color:#28734d}
+.reporte-comentario-card{padding:14px;margin-top:10px;border:1px solid #e5ddea;border-radius:12px;background:#faf8fc;overflow-wrap:anywhere}.reporte-comentario-card p{white-space:pre-wrap}.reporte-comentario-card h3{margin-top:0}</style></head><body class="dashboard-page admin-page"><main class="wrap"><header class="top"><div><p class="auth-accent"><strong>GO PARCE</strong> · Administración</p><h1>Moderación de contenido</h1></div><div><a href="admin.html">Volver</a> <button id="salir" type="button">Cerrar sesión</button></div></header>
+<section id="estado" class="card" aria-live="polite">Comprobando sesión…</section>
+<section id="accesoIdentidad" class="card" aria-labelledby="tituloIdentidad" hidden>
+  <h2 id="tituloIdentidad">Verificación de identidad</h2>
+  <p>Revisa las fotos pendientes de negocios y organizaciones. Puedes aprobar el documento o pedir otra foto.</p>
+  <a href="admin-identidad.html">Ver solicitudes de identidad</a>
+</section>
+<section id="app" hidden><div class="card"><p>Retira contenido de forma reversible. La publicación y sus fotos se conservan; el motivo y cada acción quedan registrados para auditoría.</p><div class="filters"><label>Buscar<input id="buscar" maxlength="80" placeholder="Código, título o texto"></label><label>Tipo<select id="tipo"><option value="todos">Todos</option><option value="evento">Eventos</option><option value="servicio">Servicios</option><option value="noticia">Noticias</option><option value="cupon">Cupones</option><option value="mural">Perfiles de entidad</option><option value="comentario">Comentarios</option></select></label><label>Estado<select id="filtroEstado"><option value="todos">Todos</option><option value="visible">Visibles</option><option value="retirado">Retirados</option></select></label><button id="actualizar" type="button">Actualizar</button></div><p id="mensaje" class="muted" role="status"></p></div><section class="card" aria-labelledby="tituloReportesComentarios"><h2 id="tituloReportesComentarios">Comentarios reportados</h2><p class="muted">Revisa los reportes de las entidades. Reportar un comentario no lo oculta automáticamente.</p><div class="filters"><label>Estado del reporte<select id="estadoReportesComentarios"><option value="pendiente">Pendientes</option><option value="revisado">Revisados</option></select></label><button type="button" id="actualizarReportesComentarios">Actualizar reportes</button></div><p id="mensajeReportesComentarios" role="status"></p><div id="reportesComentariosLista"></div><button type="button" id="masReportesComentarios" hidden>Cargar más reportes</button></section><section class="card"><h2 id="tituloContenidoModeracion" tabindex="-1">Contenido</h2><div class="table-wrap"><table><thead><tr><th>Tipo y publicación</th><th>Propietario</th><th>Fecha</th><th>Estado</th><th>Acción y motivo</th></tr></thead><tbody id="filas"></tbody></table></div><nav class="admin-pagination" aria-label="Páginas de contenido de moderación"><button type="button" id="moderacionAnterior" disabled>Anterior</button><p id="moderacionPagina" role="status" aria-live="polite"></p><button type="button" id="moderacionSiguiente" disabled>Siguiente</button></nav></section><section class="card"><h2>Historial de moderación</h2><p class="muted">Últimas 200 decisiones registradas. El historial no se elimina automáticamente.</p><div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Contenido</th><th>Acción</th><th>Motivo</th><th>Administrador</th><th>Resultado</th></tr></thead><tbody id="historial"></tbody></table></div></section></section></main><script src="api-panel.js"></script>
+<script>
+const API = API_PANEL,KEY="goParceAdminToken",token=sessionStorage.getItem(KEY),estado=document.getElementById("estado"),app=document.getElementById("app");
+function salir(){sessionStorage.removeItem(KEY);sessionStorage.removeItem("goParceAdminUser");location.replace("admin-login.html")}
+document.getElementById("salir").onclick=salir;
+function celda(tr,text){const td=document.createElement("td");td.textContent=text||"—";tr.append(td);return td}
+function fecha(v){return v?new Date(v).toLocaleString("es-CO",{timeZone:"America/Bogota"}):"—"}
+let paginaActual = 1, totalPaginas = 1, cargandoLista = false, filtrosAplicados = "";
+const anteriorPagina = document.getElementById("moderacionAnterior"), siguientePagina = document.getElementById("moderacionSiguiente");
+function controlesPagina() {
+  anteriorPagina.disabled = cargandoLista || paginaActual <= 1;
+  siguientePagina.disabled = cargandoLista || paginaActual >= totalPaginas;
+  for (const id of ["actualizar", "buscar", "tipo", "filtroEstado"]) document.getElementById(id).disabled = cargandoLista;
+}
+async function cargar(paginaSolicitada = 1) {
+  if (cargandoLista) return false;
+  const paginaAnterior = paginaActual;
+  const q = new URLSearchParams({ buscar: document.getElementById("buscar").value, tipo: document.getElementById("tipo").value, estado: document.getElementById("filtroEstado").value });
+  const firma = q.toString(); if (firma !== filtrosAplicados) paginaSolicitada = 1;
+  q.set("paginado", "1"); q.set("tamano", "50"); q.set("pagina", String(paginaSolicitada));
+  cargandoLista = true; controlesPagina();
+  const botonesAnteriores = Array.from(document.getElementById("filas").querySelectorAll("button")).map(b => [b, b.disabled]);
+  botonesAnteriores.forEach(([b]) => { b.disabled = true; });
+  const msg = document.getElementById("mensaje"); msg.textContent = "Cargando…"; msg.className = "muted";
+  try {
+    async function consultar() {
+      const r = await fetch(API + "/admin/moderacion/informe?" + q, { headers: { Authorization: "Bearer " + token } });
+      const d = await r.json().catch(() => ({}));
+      if (r.status === 401) { salir(); throw Error("Tu sesión terminó."); }
+      if (!r.ok) throw Error(d.error || "No se pudo cargar la lista.");
+      return d;
+    }
+    let d = await consultar();
+    if (paginaSolicitada > d.totalPaginas && d.totalPaginas > 0) { q.set("pagina", String(d.totalPaginas)); d = await consultar(); }
+    if (!Array.isArray(d.resultados) || !Number.isInteger(d.total) || !Number.isInteger(d.pagina) || !Number.isInteger(d.totalPaginas)) throw Error("No pudimos interpretar la lista de moderación.");
+    paginaActual = d.pagina; totalPaginas = d.totalPaginas; filtrosAplicados = firma;
+    const tbody=document.getElementById("filas");tbody.replaceChildren();for(const x of d.resultados||[]){const tr=document.createElement("tr");const c=celda(tr,(x.codigo||x.tipo)+" · "+x.titulo);c.title=x.id;celda(tr,x.propietarioId);celda(tr,fecha(x.fecha));const estadoTexto=x.retirado?"Retirado":x.impulsoActivo?"Visible · Impulsado hasta "+fecha(x.impulsoFin):"Visible";const status=celda(tr,estadoTexto);status.className="badge "+(x.retirado?"gone":"visible");const actions=celda(tr,"");const wrap=document.createElement("div");wrap.className="actions";const label=document.createElement("label");label.className="reason";label.textContent="Motivo";const select=document.createElement("select");select.className="motivo";for(const m of d.motivos||[]){const o=document.createElement("option");o.value=m;o.textContent=m;select.append(o)}if(x.retirado)select.value="Restauración tras revisión";const note=document.createElement("input");note.className="detail";note.maxLength=300;note.placeholder="Detalle si eliges Otro";label.append(select);const btn=document.createElement("button");btn.type="button";btn.textContent=x.retirado?"Restaurar":"Retirar contenido";btn.onclick=()=>accion(x,select.value,note.value,btn);wrap.append(label,note,btn);if(x.impulsoActivo&&!x.retirado&&["evento","servicio","noticia","cupon"].includes(x.tipo)){const boostBtn=document.createElement("button");boostBtn.type="button";boostBtn.textContent="Quitar impulso";boostBtn.onclick=()=>quitarImpulso(x,note.value,boostBtn);wrap.append(boostBtn)}actions.append(wrap);tbody.append(tr)}const hist=document.getElementById("historial");hist.replaceChildren();for(const x of d.historial||[]){const tr=document.createElement("tr");celda(tr,fecha(x.fecha));celda(tr,x.tipoContenido+" · "+x.contenidoId);celda(tr,x.accion);celda(tr,x.motivo+(x.detalle?" — "+x.detalle:""));celda(tr,x.administradorId);celda(tr,x.resultado);hist.append(tr)}
+    document.getElementById("moderacionPagina").textContent = d.total ? "Página " + paginaActual + " de " + totalPaginas + " · " + d.total + " resultados" : "Sin resultados para estos filtros.";
+    msg.textContent = (d.resultados || []).length + " elementos en esta página. El historial mantiene las últimas 200 decisiones.";
+    if (paginaActual !== paginaAnterior) { const titulo = document.getElementById("tituloContenidoModeracion"); titulo.focus(); titulo.scrollIntoView?.({ block: "start" }); }
+    return true;
+  } catch (e) { msg.textContent = e.message || "No se pudo cargar la lista."; msg.className = "msg error"; return false; }
+  finally { cargandoLista = false; botonesAnteriores.forEach(([b, deshabilitado]) => { b.disabled = deshabilitado; }); controlesPagina(); }
+}
+async function quitarImpulso(x,detalle,btn){if(!confirm("Quitar el impulso activo de esta publicación? La publicación se conservará, se ocultará de destacados y avisos internos, y se devolverá el uso del cupo mensual para permitir que la entidad vuelva a impulsarla. Los push ya entregados al teléfono no se pueden retirar."))return;btn.disabled=true;try{const r=await fetch(API+"/admin/moderacion/"+encodeURIComponent(x.tipo)+"/"+encodeURIComponent(x.id),{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({accion:"quitar_impulso",motivo:"Impulso retirado por moderación",detalle})}),d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"No se pudo retirar el impulso");const recargada=await cargar();const msg=document.getElementById("mensaje");msg.textContent=d.mensaje+(d.avisosRetirados?". Avisos internos retirados: "+d.avisosRetirados:".")+(recargada?"":" No se pudo actualizar la lista. Reintenta con Actualizar.");msg.className="muted"}catch(e){document.getElementById("mensaje").textContent=e.message;document.getElementById("mensaje").className="msg error";btn.disabled=false}}
+async function accion(x,motivo,detalle,btn){if(!confirm((x.retirado?"Restaurar":"Retirar")+" este contenido? La acción quedará registrada."))return;btn.disabled=true;try{const r=await fetch(API+"/admin/moderacion/"+encodeURIComponent(x.tipo)+"/"+encodeURIComponent(x.id),{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({accion:x.retirado?"restaurar":"retirar",motivo,detalle})}),d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"No se pudo completar la acción");if(!await cargar()){document.getElementById("mensaje").textContent="Acción registrada. No se pudo actualizar la lista. Reintenta con Actualizar."}}catch(e){document.getElementById("mensaje").textContent=e.message;document.getElementById("mensaje").className="msg error";btn.disabled=false}}
+document.getElementById("actualizar").onclick=()=>cargar(1);
+anteriorPagina.onclick=()=>{if(!anteriorPagina.disabled)cargar(paginaActual-1)};
+siguientePagina.onclick=()=>{if(!siguientePagina.disabled)cargar(paginaActual+1)};
+
+let cursorReportesGestion=null,cargandoReportesGestion=false;const reportesVistosGestion=new Set();
+async function cargarReportesGestion(reiniciar=true){
+ if(cargandoReportesGestion)return;cargandoReportesGestion=true;
+ const lista=document.getElementById("reportesComentariosLista"),mensaje=document.getElementById("mensajeReportesComentarios"),mas=document.getElementById("masReportesComentarios");
+ document.getElementById("actualizarReportesComentarios").disabled=true;document.getElementById("estadoReportesComentarios").disabled=true;mas.disabled=true;
+ if(reiniciar){cursorReportesGestion=null;reportesVistosGestion.clear();lista.replaceChildren();}
+ mensaje.textContent="Consultando reportes…";
+ try{
+  const q=new URLSearchParams({estado:document.getElementById("estadoReportesComentarios").value});if(cursorReportesGestion)q.set("cursor",cursorReportesGestion);
+  const r=await fetch(API+"/admin/comentarios-reportados?"+q,{headers:{Authorization:"Bearer "+token}});const d=await r.json().catch(()=>({}));if(r.status===401){salir();return;}if(!r.ok)throw Error(d.error||"No pudimos consultar los reportes.");
+  if(!Array.isArray(d.reportes))throw Error("No pudimos interpretar la lista de reportes.");
+  for(const reporte of d.reportes){if(reportesVistosGestion.has(String(reporte._id)))continue;reportesVistosGestion.add(String(reporte._id));
+   const card=document.createElement("article");card.className="reporte-comentario-card";const titulo=document.createElement("h3");titulo.textContent=(reporte.evento?.codigo||"Evento")+" · "+(reporte.evento?.titulo||"Evento no disponible");card.append(titulo);
+   for(const texto of ["Autor: "+(reporte.comentario?.nombre_usuario||"Asistente"),reporte.comentario?.texto||"Comentario no disponible","Motivo: "+reporte.motivo,reporte.detalle,"Reportado: "+fecha(reporte.fecha),reporte.estado==="revisado"?"Decisión: "+reporte.decision:""]){if(!texto)continue;const p=document.createElement("p");p.textContent=texto;card.append(p);}
+   if(reporte.estado==="pendiente"){
+    const acciones=document.createElement("div");acciones.className="actions";
+    for(const [accion,texto]of [["retirar","Retirar comentario"],["conservar","Conservar comentario"]]){
+     const b=document.createElement("button");b.type="button";b.textContent=texto;b.disabled=!reporte.comentario||(accion==="conservar"&&reporte.comentario.moderacionRetirado);b.addEventListener("click",()=>resolverReporteGestion(reporte,accion,acciones));acciones.append(b);
+    }card.append(acciones);
+   }lista.append(card);
+  }
+  cursorReportesGestion=d.siguienteCursor||null;mas.hidden=!cursorReportesGestion;
+  mensaje.textContent=reportesVistosGestion.size?reportesVistosGestion.size+(reportesVistosGestion.size===1?" reporte cargado.":" reportes cargados."):"No hay reportes en este estado.";
+ }catch(error){mensaje.textContent=error.message;}
+ finally{cargandoReportesGestion=false;document.getElementById("actualizarReportesComentarios").disabled=false;document.getElementById("estadoReportesComentarios").disabled=false;mas.disabled=false;}
+}
+async function resolverReporteGestion(reporte,accion,acciones){
+ if(!confirm(accion==="retirar"?"¿Retirar este comentario y registrar la revisión? El comentario se conservará para auditoría.":"¿Conservar este comentario y marcar el reporte como revisado?"))return;
+ acciones.querySelectorAll("button").forEach(b=>b.disabled=true);const mensaje=document.getElementById("mensajeReportesComentarios");
+ try{
+  const retirar=accion==="retirar",ruta=retirar?"/admin/moderacion/comentario/"+encodeURIComponent(reporte.comentario_id):"/admin/comentarios-reportados/"+encodeURIComponent(reporte._id)+"/conservar";
+  const r=await fetch(API+ruta,{method:retirar?"POST":"PUT",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},...(retirar?{body:JSON.stringify({accion:"retirar",motivo:"Otro (explicar)",detalle:("Reporte de entidad: "+reporte.motivo+". "+(reporte.detalle||"")).slice(0,300)})}:{})});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"No pudimos registrar la revisión.");
+  await cargarReportesGestion(true);mensaje.textContent=d.mensaje||"Revisión registrada.";if(retirar)await cargar();
+ }catch(error){mensaje.textContent=error.message;acciones.querySelectorAll("button").forEach(b=>b.disabled=false);}
+}
+document.getElementById("actualizarReportesComentarios").addEventListener("click",()=>cargarReportesGestion(true));
+document.getElementById("estadoReportesComentarios").addEventListener("change",()=>cargarReportesGestion(true));
+document.getElementById("masReportesComentarios").addEventListener("click",()=>cargarReportesGestion(false));
+
+(async () => {
+  if (!token) { salir(); return; }
+  try {
+    const respuesta = await fetch(API + "/admin/sesion", { headers: { Authorization: "Bearer " + token } });
+    if (!respuesta.ok) throw new Error();
+    const usuario = await respuesta.json();
+    const permisos = usuario.permisosAdmin || [];
+    const superadmin = usuario.rolAdmin === "superadmin";
+    const puedeModerar = superadmin || permisos.includes("contenido:moderar");
+    const puedeRevisar = superadmin || permisos.includes("identidad:revisar");
+    if (!puedeModerar && !puedeRevisar) {
+      estado.textContent = "Tu cuenta no tiene permiso para acceder a Moderación.";
+      return;
+    }
+    estado.remove();
+    document.getElementById("accesoIdentidad").hidden = !puedeRevisar;
+    app.hidden = !puedeModerar;
+    if (puedeModerar) { await cargar(); await cargarReportesGestion(true); }
+  } catch {
+    salir();
+  }
+})();
+</script></body></html>

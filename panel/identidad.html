@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Verifica tu identidad | GO PARCE</title>
+  <link rel="stylesheet" href="tema.css">
+  <link rel="stylesheet" href="acceso.css">
+  <style>
+    .identidad-opciones { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+    .login-page .identidad-opciones button { padding: 8px 12px; background: var(--login-lavender); color: var(--gp-blue-dark); }
+    .identidad-aviso { color: var(--gp-muted); font-size: .9rem; }
+    .identidad-foto { display: block; max-width: 100%; max-height: 240px; margin: 12px auto; border-radius: 10px; }
+    .identidad-foto[hidden] { display: none; }
+    .identidad-consentimiento { display: flex; gap: 10px; align-items: flex-start; margin: 16px 0; }
+    .login-page .identidad-consentimiento input { width: 18px; min-height: auto; flex: 0 0 auto; accent-color: var(--gp-blue); }
+  </style>
+</head>
+<body class="auth-page login-page">
+  <main class="auth-card">
+    <header class="login-header">
+      <img class="login-logo" src="GO-PARCE-pin-y-nombre.png" alt="GO PARCE" width="2400" height="722">
+      <p id="paso" hidden>Paso 4 de 4</p>
+      <h1 id="titulo" tabindex="-1">Verifica tu identidad</h1>
+      <p id="estado" role="status">Consultando tu verificación…</p>
+    </header>
+
+    <form class="login-form" id="formulario" method="post" hidden>
+      <p>Envía una foto del frente de tu documento. Debe verse completo, legible y sin reflejos.</p>
+      <div class="identidad-opciones">
+        <button id="elegir" type="button">Elegir imagen</button>
+        <button id="tomar" type="button">Tomar foto</button>
+      </div>
+      <input id="archivo" type="file" accept="image/jpeg,image/png" hidden>
+      <input id="camara" type="file" accept="image/jpeg,image/png" capture="environment" hidden>
+      <p class="identidad-aviso">JPG o PNG, hasta 5 MB.</p>
+      <img id="vista" class="identidad-foto" alt="Vista previa del documento elegido" hidden>
+      <p id="archivo-listo" role="status"></p>
+      <p class="identidad-aviso" id="privacidad">El equipo autorizado de GO PARCE usará esta foto para comparar tus datos con el documento. La imagen se elimina al resolver la solicitud o tras 30 días si sigue pendiente.</p>
+      <label class="identidad-consentimiento">
+        <input type="checkbox" id="autorizar" aria-describedby="privacidad" required>
+        <span>Autorizo el uso de esta foto para verificar mi identidad.</span>
+      </label>
+      <p id="error" class="login-feedback" role="alert"></p>
+      <button id="enviar" class="login-submit" type="submit" disabled>Enviar a revisión</button>
+    </form>
+    <button id="actualizar" class="login-submit" type="button" hidden>Consultar estado</button>
+    <p class="login-register"><a id="irPanel" href="panel.html">Ir al panel</a></p>
+  </main>
+
+  <script src="api-panel.js"></script>
+<script src="conexion-panel.js"></script>
+<script>
+    const API = API_PANEL;
+    const buscar = id => document.getElementById(id);
+    const token = localStorage.getItem("authToken");
+    const formulario = buscar("formulario");
+    const enviar = buscar("enviar");
+    const error = buscar("error");
+    const vista = buscar("vista");
+    const actualizar = buscar("actualizar");
+    const elegir = buscar("elegir");
+    const tomar = buscar("tomar");
+    const autorizar = buscar("autorizar");
+    let imagen;
+    let urlVista;
+    let enviando = false;
+    let seleccion = 0;
+
+    if (new URLSearchParams(location.search).has("registro")) buscar("paso").hidden = false;
+
+    function habilitarEnvio() {
+      enviar.disabled = !imagen || !autorizar.checked || enviando;
+    }
+
+    function quitarVista() {
+      if (urlVista) URL.revokeObjectURL(urlVista);
+      urlVista = undefined;
+      vista.removeAttribute("src");
+      vista.hidden = true;
+      imagen = undefined;
+      buscar("archivo-listo").textContent = "";
+      elegir.textContent = "Elegir imagen";
+      habilitarEnvio();
+    }
+
+    function mostrar(datos) {
+      const mensajes = {
+        sin_enviar: ["Verifica tu identidad", "Envía tu documento de identidad para completar este paso. Es obligatorio para publicar."],
+        pendiente: ["Identidad en revisión", "Recibimos tu documento. Puedes preparar tu perfil mientras lo revisamos."],
+        rechazada: ["Envía una nueva foto", datos.motivo || "Revisa que tu documento se vea completo y legible."],
+        aprobada: ["Identidad verificada", "Ya puedes publicar desde el panel."],
+        no_requerida: ["Verificación de identidad", "Tu cuenta no tiene una solicitud de verificación."]
+      };
+      const [titulo, texto] = mensajes[datos.estado] || ["Verifica tu identidad", "No pudimos consultar tu estado."];
+      buscar("titulo").textContent = titulo;
+      buscar("estado").textContent = texto;
+      formulario.hidden = !["sin_enviar", "rechazada"].includes(datos.estado);
+      actualizar.hidden = datos.estado !== "pendiente";
+      buscar("irPanel").hidden = new URLSearchParams(location.search).has("registro") && ["sin_enviar","rechazada"].includes(datos.estado);
+    }
+
+    async function cargar() {
+      actualizar.disabled = true;
+      try {
+        const respuesta = await GPConexion.solicitar(API + "/identidad", { headers: { Authorization: "Bearer " + token } });
+        if (respuesta.status === 401) return location.replace("login.html");
+        if (!respuesta.ok) throw new Error();
+        mostrar(await respuesta.json());
+      } catch {
+        buscar("estado").textContent = "No pudimos consultar tu estado. Inténtalo de nuevo.";
+        actualizar.hidden = false;
+      } finally {
+        actualizar.disabled = false;
+      }
+    }
+
+    async function seleccionar(archivo) {
+      if (!archivo) return;
+      const intento = ++seleccion;
+      quitarVista();
+      error.textContent = "";
+      if (!["image/jpeg", "image/png"].includes(archivo.type) || archivo.size > 5 * 1024 * 1024) {
+        error.textContent = "Elige una foto JPG o PNG de hasta 5 MB.";
+        return;
+      }
+      const url = URL.createObjectURL(archivo);
+      const prueba = new Image();
+      prueba.src = url;
+      try {
+        await prueba.decode();
+        if (intento !== seleccion) return;
+        urlVista = url;
+        imagen = archivo;
+        vista.src = url;
+        vista.hidden = false;
+        elegir.textContent = "Cambiar foto";
+        buscar("archivo-listo").textContent = "Foto lista para enviar.";
+      } catch {
+        if (intento === seleccion) error.textContent = "No pudimos abrir esta imagen. Elige otra foto.";
+      } finally {
+        if (urlVista !== url) URL.revokeObjectURL(url);
+        habilitarEnvio();
+      }
+    }
+
+    for (const [boton, campo] of [[elegir, buscar("archivo")], [tomar, buscar("camara")]]) {
+      boton.addEventListener("click", () => campo.click());
+      campo.addEventListener("change", () => {
+        seleccionar(campo.files[0]);
+        campo.value = "";
+      });
+    }
+
+    autorizar.addEventListener("change", habilitarEnvio);
+    actualizar.addEventListener("click", cargar);
+    window.addEventListener("pagehide", quitarVista);
+
+    formulario.addEventListener("submit", async evento => {
+      evento.preventDefault();
+      if (enviando || !imagen || !autorizar.checked) return;
+      enviando = elegir.disabled = tomar.disabled = autorizar.disabled = true;
+      habilitarEnvio();
+      enviar.textContent = "Enviando…";
+      error.textContent = "";
+      try {
+        const respuesta = await GPConexion.solicitar(API + "/identidad/documento", {
+          method: "POST",
+          headers: { Authorization: "Bearer " + token, "Content-Type": imagen.type, "X-Autorizacion-Identidad": "v1" },
+          body: imagen
+        });
+        if (respuesta.status === 401) return location.replace("login.html");
+        if (respuesta.status === 409) {
+          await cargar();
+          if (formulario.hidden) quitarVista();
+          else error.textContent = "El estado cambió. Revisa la solicitud e inténtalo de nuevo.";
+          return;
+        }
+        const datos = await respuesta.json().catch(() => ({}));
+        if (!respuesta.ok) {
+          error.textContent = datos.error || "No pudimos enviar tu foto. Intenta de nuevo.";
+          return;
+        }
+        quitarVista();
+        autorizar.checked = false;
+        mostrar(datos);
+        buscar("titulo").focus();
+      } catch {
+        error.textContent = "Revisa tu conexión y vuelve a intentar. Tu foto sigue seleccionada.";
+      } finally {
+        enviando = elegir.disabled = tomar.disabled = autorizar.disabled = false;
+        enviar.textContent = "Enviar a revisión";
+        habilitarEnvio();
+      }
+    });
+
+    if (token) cargar();
+    else location.replace("login.html");
+  </script>
+</body>
+</html>

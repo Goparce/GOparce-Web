@@ -1,0 +1,111 @@
+.login-page {
+  --gp-blue: #5B3A78;
+  --gp-blue-dark: #42265A;
+  --gp-ink: #242229;
+  --gp-muted: #6E6A73;
+  --gp-line: #E6DEEB;
+  --gp-shadow: 0 14px 38px rgba(66, 38, 90, .08);
+  --login-lavender: #F2ECF7;
+  background: #F7F6F8;
+  padding: clamp(12px, 4vw, 26px) !important;
+}
+
+.login-page .auth-card {
+  width: min(440px, 100%);
+  padding: clamp(20px, 6vw, 38px);
+}
+
+.login-header { text-align: center; }
+.login-logo {
+  display: block;
+  width: min(250px, 100%);
+  height: auto;
+  margin: 0 auto 18px;
+}
+
+.login-header h1 {
+  margin: 0 0 8px;
+  font-size: clamp(26px, 5vw, 32px);
+  line-height: 1.2;
+}
+
+.login-header p, .login-register {
+  margin: 0;
+  color: var(--gp-muted);
+}
+
+.login-form { margin-top: 26px; }
+.login-field { margin-bottom: 16px; }
+.login-field label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--gp-ink);
+  font-size: .9375rem;
+}
+
+.login-page .login-field input {
+  min-height: 48px;
+  border-color: #8D8196;
+}
+
+.login-password {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  gap: 8px;
+  align-items: center;
+}
+
+.login-page .login-toggle {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 48px;
+  padding: 0;
+  color: var(--gp-blue-dark);
+  background: var(--login-lavender);
+  cursor: pointer;
+}
+
+.login-page .login-toggle:hover:not(:disabled) {
+  color: var(--gp-blue-dark);
+  background: #E8DEF1;
+  transform: none;
+  box-shadow: none;
+}
+
+.login-toggle svg { width: 22px; height: 22px; }
+.login-toggle .eye-slash { display: none; }
+.login-toggle[data-visible="true"] .eye-slash { display: initial; }
+
+.login-recovery { margin: 10px 0 0; }
+.login-page a { color: var(--gp-blue-dark); }
+.login-page a:hover { color: var(--gp-blue); }
+.login-page a:focus-visible,
+.login-page button:focus-visible,
+.login-page input:focus {
+  outline: 2px solid var(--gp-blue);
+  outline-offset: 2px;
+}
+
+.login-page .login-submit {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  cursor: pointer;
+}
+
+.login-page .login-submit:disabled { cursor: wait; }
+.login-feedback { margin: 0; color: #9F241C; }
+.login-feedback:not(:empty) {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #FDF1EF;
+}
+
+.login-register {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--gp-line);
+  text-align: center;
+}

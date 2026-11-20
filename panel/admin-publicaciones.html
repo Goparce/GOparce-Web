@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Informe de publicaciones · GO PARCE</title><link rel="stylesheet" href="tema.css"><style>
+.page{min-height:100vh;padding:24px}.wrap{width:min(100%,1180px);margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:20px}.card{padding:20px;margin:14px 0;border:1px solid var(--gp-line);border-radius:16px;background:#fff;box-shadow:var(--gp-shadow)}.muted{color:var(--gp-muted)}.filters{display:flex;flex-wrap:wrap;align-items:end;gap:12px}.filters label{display:grid;gap:5px;font-weight:700}.filters input,.filters select{min-height:40px;padding:8px;border:1px solid var(--gp-line);border-radius:8px}.filters input[type=search]{min-width:240px}.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}.metric{padding:14px;background:#F7F6F8;border:1px solid var(--gp-line);border-radius:12px}.metric strong{display:block;font-size:22px;margin-top:5px;color:var(--gp-blue)}.bars{display:flex;flex-wrap:wrap;align-items:end;gap:16px;min-height:180px}.bar-item{display:grid;justify-items:center;gap:6px;min-width:70px}.bar{width:42px;min-height:2px;border-radius:5px 5px 0 0;background:var(--gp-blue)}.table-wrap{overflow:auto;border:1px solid var(--gp-line);border-radius:12px}table{border-collapse:collapse;width:100%;min-width:800px;font-size:14px}th,td{padding:10px 12px;border-bottom:1px solid var(--gp-line);text-align:left;vertical-align:top}th{background:#eef3f6;color:var(--gp-blue-dark);white-space:nowrap}.status{min-height:24px}.error{color:#a62d25}.actions{display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:12px}@media(max-width:620px){.page{padding:14px}.top{align-items:flex-start;flex-direction:column}}
+</style></head><body class="dashboard-page page"><main class="wrap">
+<header class="top"><div><p class="auth-accent"><strong>GO PARCE</strong> · Consola administrativa</p><h1>Informe de publicaciones</h1></div><a href="admin.html">← Volver a administración</a></header>
+<section class="card"><p class="muted">Incluye publicaciones creadas en el período seleccionado. Las interacciones son contadores actuales acumulados y no equivalen a acciones ocurridas en ese rango. No se muestran correos ni datos de contacto.</p><div class="filters"><label>Desde<input id="desde" type="date"></label><label>Hasta<input id="hasta" type="date"></label><label>Tipo<select id="tipo"><option value="todos">Todos</option><option value="evento">Eventos</option><option value="servicio">Servicios</option><option value="noticia">Noticias</option><option value="cupon">Cupones</option><option value="mural">Mural</option></select></label><label>Buscar código o título<input id="buscar" type="search" maxlength="80"></label><button id="aplicar" type="button">Aplicar filtros</button></div></section>
+<section class="card"><p id="estado" class="status muted" role="status" aria-live="polite">Cargando informe…</p><div id="resumen" class="summary"></div></section>
+<section class="card"><h2>Publicaciones por tipo</h2><div id="grafica" class="bars" role="img" aria-label="Cantidad de publicaciones del período por tipo"></div></section>
+<section class="card"><h2>Detalle</h2><div class="table-wrap"><table><thead><tr><th>Código</th><th>Tipo</th><th>Título</th><th>Entidad</th><th>Creada</th><th>Vigencia y disponibilidad</th><th>Visibilidad</th><th>Interacciones actuales</th><th>Impulso</th></tr></thead><tbody id="filas"></tbody></table></div><div class="actions"><span id="total" class="muted"></span><button id="mas" type="button" hidden>Cargar más</button></div></section>
+</main><script src="api-panel.js"></script>
+<script>
+const API = API_PANEL,token=sessionStorage.getItem("goParceAdminToken"),estado=document.getElementById("estado"),filas=document.getElementById("filas"),mas=document.getElementById("mas");
+const nombres={evento:"Evento",servicio:"Servicio",noticia:"Noticia",cupon:"Cupón",mural:"Mural"};
+let offset=0,total=0,cargando=false,consultaActual=null;
+function fecha(d){if(!d)return "—";const x=new Date(d);return Number.isNaN(x.getTime())?"—":x.toLocaleDateString("es-CO",{timeZone:"America/Bogota"})}
+function agregarTexto(tag,texto,clase){const x=document.createElement(tag);x.textContent=texto;if(clase)x.className=clase;return x}
+function dibujarResumen(datos){const cont=document.getElementById("resumen"),graf=document.getElementById("grafica");cont.replaceChildren();graf.replaceChildren();const tipos=["evento","servicio","noticia","cupon","mural"],max=Math.max(1,...tipos.map(t=>Number(datos.resumen?.[t]||0)));for(const t of tipos){const n=Number(datos.resumen?.[t]||0),m=document.createElement("div");m.className="metric";m.append(agregarTexto("span",nombres[t]),agregarTexto("strong",n.toLocaleString("es-CO")));cont.append(m);const item=document.createElement("div");item.className="bar-item";const barra=document.createElement("div");barra.className="bar";barra.style.height=Math.max(n?3:1,Math.round(n/max*140))+"px";barra.title=nombres[t]+": "+n;const label=agregarTexto("span",nombres[t]);item.append(barra,label);graf.append(item)}}
+function dibujarFila(x){const tr=document.createElement("tr");for(const v of [x.codigo||"—",nombres[x.tipo]||x.tipo,x.titulo,x.propietario,fecha(x.fecha),x.estadoActual||x.estado,x.visibilidad||"—",String(x.interacciones||0),x.impulsoActivo?"Activo hasta "+fecha(x.impulsoFin):"—"])tr.append(agregarTexto("td",v));return tr}
+async function cargar(reiniciar) {
+  if(cargando)return;
+  if(!token){location.replace("admin-login.html");return;}
+  const consulta=reiniciar?{desde:document.getElementById("desde").value,hasta:document.getElementById("hasta").value,tipo:document.getElementById("tipo").value,buscar:document.getElementById("buscar").value}:consultaActual;
+  if(!consulta)return;
+  cargando=true;mas.disabled=true;document.getElementById("aplicar").disabled=true;
+  estado.textContent="Cargando…";estado.classList.remove("error");
+  try{
+    const p=new URLSearchParams({...consulta,limite:"50",offset:String(reiniciar?0:offset)});
+    const r=await fetch(API+"/admin/publicaciones-informe?"+p,{headers:{Authorization:"Bearer "+token},cache:"no-store"});
+    const d=await r.json().catch(()=>({}));
+    if(r.status===401){sessionStorage.removeItem("goParceAdminToken");location.replace("admin-login.html");return;}
+    if(r.status===403)throw Error("Tu cuenta no tiene permiso para consultar informes.");
+    if(!r.ok)throw Error(d.error||"No se pudo cargar el informe.");
+    const nuevas=(d.publicaciones||[]).map(dibujarFila);
+    if(reiniciar){filas.replaceChildren(...nuevas);dibujarResumen(d);consultaActual={...consulta};}
+    else filas.append(...nuevas);
+    total=Number(d.total||0);offset=d.siguienteOffset??offset;
+    document.getElementById("total").textContent="Mostrando "+filas.children.length.toLocaleString("es-CO")+" de "+total.toLocaleString("es-CO")+" publicaciones";
+    mas.hidden=d.siguienteOffset==null;
+    estado.textContent="Rango consultado: "+fecha(d.desde)+" a "+fecha(d.hasta);
+  }catch(e){estado.textContent=(e.message||"No se pudo cargar el informe.")+(filas.children.length?" Se conservan los resultados de la última consulta.":"");estado.classList.add("error");}
+  finally{cargando=false;mas.disabled=false;document.getElementById("aplicar").disabled=false;}
+}
+
+function fechaClave(d){const p=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(d),o=Object.fromEntries(p.map(x=>[x.type,x.value]));return o.year+"-"+o.month+"-"+o.day}
+document.getElementById("desde").value=fechaClave(new Date(Date.now()-29*86400000));document.getElementById("hasta").value=fechaClave(new Date());
+document.getElementById("aplicar").addEventListener("click",()=>cargar(true));mas.addEventListener("click",()=>cargar(false));cargar(true);
+</script></body></html>

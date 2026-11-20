@@ -1,256 +1,148 @@
 <!DOCTYPE html>
-
-<html>
+<html lang="es">
 <head>
-  <title>GO PARCE - Perfil</title>
-
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#5B3A78">
+  <title>Mi perfil | GO PARCE</title>
+  <link rel="stylesheet" href="tema.css">
+  <link rel="stylesheet" href="panel-inicio.css">
   <style>
-    body {
-      font-family: Arial;
-      margin: 20px;
-    }
-
-    .campo {
-      margin-bottom: 10px;
-    }
-
-    label {
-      display: inline-block;
-      width: 200px;
-      font-weight: bold;
-    }
-
-    input {
-      padding: 6px;
-      width: 220px;
-    }
-
-    button {
-      margin-top: 10px;
-      padding: 8px;
-      cursor: pointer;
-    }
+    .perfil-inicio .panel-container{width:min(1200px,calc(100% - 28px));margin:16px auto 28px}
+    .perfil-inicio .panel-card{padding:16px;border-radius:16px}
+    .perfil-inicio h2{font-size:20px;font-weight:600}.perfil-inicio h3{font-size:17px;font-weight:500}
+    .perfil-resumen{display:grid;grid-template-columns:auto minmax(160px,1fr) auto;align-items:center;gap:12px 18px}
+    .perfil-resumen .avatar-wrap{display:flex;align-items:center;flex-direction:column;gap:6px;min-width:100px}
+    .perfil-resumen .avatar,.perfil-resumen .avatar-fallback{width:64px;height:64px;border-radius:50%}
+    .perfil-resumen .avatar-fallback{background:#f2ecf7}
+    .perfil-resumen #elegirFoto{font-size:.8rem;padding:6px 9px;min-height:44px}
+    .perfil-resumen-texto{min-width:0;overflow-wrap:anywhere}
+    .perfil-resumen h1{font-size:clamp(23px,3vw,30px)}
+    .perfil-resumen .panel-kicker{margin-bottom:3px}
+    .perfil-seguidores{display:inline-block;color:#42265a;background:#f2ecf7;border-radius:8px;padding:4px 8px;font-size:.85rem;margin-top:6px}
+    .perfil-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:280px}
+    .perfil-inicio .perfil-tabs .btn[aria-selected="true"]{color:#fff;background:#5b3a78;border-color:#5b3a78}
+    .perfil-inicio .perfil-tabs .btn[aria-selected="true"]:hover:not(:disabled){color:#fff;background:#42265a}
+    .perfil-foto-principal{grid-column:1 / -1}
+    .perfil-foto-principal:not(:has(#edicionFoto:not([hidden]))):not(:has(#mensajeFoto:not(:empty))){display:none}
+    #edicionFoto{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:12px;background:#f2ecf7;border-radius:10px}
+    #edicionFoto>p{margin:0}.perfil-preview-avatar{width:80px;height:80px;object-fit:contain;border-radius:12px}
+    .perfil-vista{display:grid;gap:12px}
+    #publico{grid-template-columns:minmax(0,1fr);align-items:start}
+    .perfil-carga-status{grid-column:1 / -1}
+    .perfil-carga-status:has(#error-previa:empty):has(#reintentar-publico[hidden]){display:none}
+    .perfil-informacion{min-width:0}
+    #editores-publicos{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:0 18px;margin-top:6px}
+    .perfil-informacion .perfil-seccion{padding:12px 0;border:0;border-radius:0;background:transparent;min-width:0}
+    .perfil-informacion [data-editor="estado"]{grid-column:1 / -1;border-bottom:1px solid #e5ddea}
+    .perfil-informacion [data-editor="contacto-publico"]{grid-column:1}
+    .perfil-informacion [data-editor="redes"]{grid-column:2}
+    .perfil-seccion .section-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;flex-wrap:nowrap}
+    .perfil-seccion .section-heading p{display:none}
+    .perfil-seccion:has(form:not([hidden])) .section-heading p{display:block;font-size:.85rem;color:#6e6a73}
+    .perfil-seccion .section-heading>.btn{font-size:.85rem;flex:none}
+    .perfil-datos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 0;min-width:0}
+    .perfil-datos>div{min-width:0;border-radius:9px;background:#f6f2f9;padding:9px 10px}
+    .perfil-datos dt{font-size:.8rem;color:#6e6a73;line-height:1.4}
+    .perfil-datos dd{margin:3px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.94rem;color:#242229}
+    [data-editor="estado"] .perfil-datos{margin-top:6px;grid-template-columns:minmax(0,1fr)}
+    [data-editor="estado"] .perfil-datos dt{display:none}
+    [data-editor="estado"] .perfil-datos dd{margin:0}
+    [data-editor="redes"] .perfil-datos{grid-template-columns:minmax(0,1fr)}
+    [data-editor="contacto-publico"] .perfil-datos>div:first-child{grid-column:1 / -1}
+    .perfil-ubicacion{border-top:1px solid #e5ddea;padding-top:12px}
+    .perfil-ubicacion .section-heading{gap:12px}.perfil-ubicacion p{margin:5px 0 0;color:#6e6a73;font-size:.9rem;overflow-wrap:anywhere}
+    .perfil-campo label{display:block;font-size:.85rem;margin-bottom:5px}
+    .perfil-campo input,.perfil-campo textarea{width:100%;min-height:44px;background:#f6f2f9;color:#242229}
+    .perfil-campo textarea{min-height:90px}.perfil-campo-completo{grid-column:1 / -1}
+    .perfil-acciones{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+    .perfil-mensaje{margin:8px 0 0;overflow-wrap:anywhere}.perfil-mensaje:empty{display:none}
+    #cuenta{grid-template-columns:minmax(0,2fr) minmax(240px,1fr);align-items:start}
+    #editor-privado{border-top:1px solid #e5ddea;margin-top:14px;padding-top:12px}
+    #editor-privado>.panel-card{padding:0;border:0;border-radius:0}
+    .perfil-inicio .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    @media(max-width:850px){.perfil-resumen{grid-template-columns:auto minmax(0,1fr)}.perfil-tabs{grid-column:1 / -1;min-width:0}#publico,#cuenta{grid-template-columns:minmax(0,1fr)}}
+    @media(max-width:560px){.perfil-inicio .panel-card{padding:12px}.perfil-resumen{gap:10px}.perfil-resumen .avatar-wrap{min-width:95px}.perfil-seguidores{margin-left:0}#editores-publicos{grid-template-columns:minmax(0,1fr)}.perfil-informacion [data-editor="redes"]{grid-column:1;border-top:1px solid #e5ddea}.perfil-datos{gap:7px}.perfil-informacion [data-editor="contacto-publico"] .perfil-datos{grid-template-columns:minmax(0,1fr)}.perfil-ubicacion .section-heading{align-items:flex-start}}
   </style>
-
 </head>
-<body>
+<body class="panel-inicio perfil-inicio">
+  <header class="panel-topbar">
+    <div class="panel-topbar-inner">
+      <img class="panel-logo" src="GO-PARCE-pin-y-nombre.png" alt="GO PARCE" width="2400" height="722">
+      <a class="btn btn-quiet" href="panel.html">Volver al panel</a>
+    </div>
+  </header>
+  <main class="panel-container">
+    <header class="panel-card perfil-resumen">
+      <div class="avatar-wrap">
+        <div id="iniciales" class="avatar-fallback" aria-hidden="true">GP</div>
+        <img id="fotoPerfil" class="avatar" alt="Foto de perfil">
+        <button id="elegirFoto" class="btn btn-outline" type="button">Cambiar foto</button>
+      </div>
+      <div class="perfil-resumen-texto">
+        <p class="panel-kicker">Mi perfil</p>
+        <h1 id="entidad">Mi negocio</h1>
+        <span id="seguidores" class="perfil-seguidores">— seguidores</span>
+      </div>
+      <div class="perfil-tabs" role="tablist" aria-label="Vistas de perfil">
+      <button class="btn btn-outline" id="tab-publico" type="button" role="tab" aria-controls="publico" aria-selected="true">Perfil público</button>
+      <button class="btn btn-outline" id="tab-cuenta" type="button" role="tab" aria-controls="cuenta" aria-selected="false" tabindex="-1">Mi cuenta</button>
+    </div>
+      <div class="perfil-foto-principal" aria-label="Foto principal">        <input type="file" id="archivoFoto" accept="image/jpeg,image/png,image/webp" hidden>
 
-<h1>Mi Perfil</h1>
-
-<button onclick="volver()">← Volver</button>
-
-<hr>
-
-<div class="campo">
-  <label>Nombre representante:</label>
-  <span id="nombre"></span>
+        <div id="edicionFoto" hidden>
+          <p>Vista previa de la nueva foto</p>
+          <img id="previaFoto" class="perfil-preview-avatar" alt="Vista previa de la foto seleccionada">
+          <div class="perfil-acciones">
+            <button id="guardarFoto" class="btn btn-primary" type="button">Guardar foto</button>
+            <button id="cancelarFoto" class="btn btn-outline" type="button">Cancelar</button>
+          </div>
+        </div>
+        <p id="mensajeFoto" class="perfil-mensaje" role="status"></p>
 </div>
+    </header>
 
-<div class="campo">
-  <label>Cédula:</label>
-  <span id="cedula"></span>
-</div>
 
-<div class="campo">
-  <label>Nombre negocio/org:</label>
-  <input id="entidad" disabled>
-</div>
 
-<div class="campo">
-  <label>Celular:</label>
-  <input id="celular" disabled>
-</div>
+    <section class="perfil-vista" id="publico" role="tabpanel" aria-labelledby="tab-publico">
+      <div class="perfil-carga-status">
+        <p id="error-previa" class="perfil-mensaje error-text" role="status"></p>
+        <button id="reintentar-publico" class="btn btn-outline" type="button" hidden>Reintentar carga</button>
+      </div>
 
-<div class="campo">
-  <label>Correo:</label>
-  <input id="correo" disabled>
-</div>
+      <article class="panel-card perfil-informacion" aria-labelledby="titulo-informacion">
+        <h2 id="titulo-informacion">Información pública</h2>
+        <div id="editores-publicos" class="perfil-vista"></div>
+        <section class="perfil-ubicacion" aria-labelledby="titulo-ubicacion">
+        <div class="section-heading">
+          <div><h3 id="titulo-ubicacion">Ubicación</h3><p id="ubicacion">Consultando la ubicación…</p></div>
+          <a class="btn btn-outline" href="mural.html">Editar ubicación</a>
+        </div>
+        </section>
 
-<div class="campo">
-  <label>Facebook:</label>
-  <input id="facebook" placeholder="facebook.com/tuusuario" disabled>
-</div>
+      </article>
+    </section>
 
-<div class="campo">
-  <label>Instagram:</label>
-  <input id="instagram" placeholder="@usuario" disabled>
-</div>
-
-<div class="campo">
-  <label>TikTok:</label>
-  <input id="tiktok" placeholder="@usuario" disabled>
-</div>
-
-<div class="campo">
-  <label>Cuenta creada:</label>
-  <span id="fecha"></span>
-</div>
-
-<div class="campo">
-  <label>Cambios de celular restantes:</label>
-  <span id="cambios"></span>
-</div>
-
-<br>
-
-<button id="btnEditar" onclick="toggleEditar()">Editar datos</button>
-
-<p id="mensaje" style="color:green;"></p>
-
-<script>
-
-const API = "http://localhost:3000";
-
-// ================= USUARIO =================
-let rawUser = JSON.parse(localStorage.getItem("usuario"));
-let user = Array.isArray(rawUser) ? rawUser[0] : rawUser;
-
-const userId = user?._id;
-
-if (!userId) {
-  alert("Error de sesión");
-  window.location.href = "index.html";
-}
-
-// ================= MOSTRAR =================
-document.getElementById("nombre").innerText = user.nombre + " " + user.apellido;
-document.getElementById("cedula").innerText = user.cedula;
-document.getElementById("entidad").value = user.entidad || "";
-document.getElementById("celular").value = user.celular || "";
-document.getElementById("correo").value = user.correo || "";
-
-document.getElementById("facebook").value = user.facebook || "";
-document.getElementById("instagram").value = user.instagram || "";
-document.getElementById("tiktok").value = user.tiktok || "";
-
-// 🔥 FECHA DESDE MONGO
-document.getElementById("fecha").innerText =
-  new Date(user.fecha_creacion).toLocaleDateString();
-
-// 🔥 CAMBIOS CELULAR
-let restantes = 2 - (user.cambiosCelular || 0);
-document.getElementById("cambios").innerText = restantes;
-
-// ================= FUNCIONES =================
-
-function volver() {
-  window.location.href = "panel.html";
-}
-
-let editando = false;
-
-// 🔥 FORMATEAR REDES
-function formatearRed(tipo, valor) {
-
-  if (!valor) return "";
-
-  valor = valor.trim();
-
-  if (valor.startsWith("@")) {
-    valor = valor.substring(1);
-  }
-
-  if (valor.startsWith("http")) return valor;
-
-  if (tipo === "instagram") return "https://instagram.com/" + valor;
-  if (tipo === "facebook") return "https://facebook.com/" + valor;
-  if (tipo === "tiktok") return "https://tiktok.com/@" + valor;
-
-  return valor;
-}
-
-// ================= EDITAR =================
-async function toggleEditar() {
-
-  const btn = document.getElementById("btnEditar");
-  const mensaje = document.getElementById("mensaje");
-
-  if (!editando) {
-
-    document.getElementById("entidad").disabled = false;
-    document.getElementById("celular").disabled = false;
-    document.getElementById("correo").disabled = false;
-
-    document.getElementById("facebook").disabled = false;
-    document.getElementById("instagram").disabled = false;
-    document.getElementById("tiktok").disabled = false;
-
-    btn.innerText = "Guardar cambios";
-    mensaje.innerText = "";
-    editando = true;
-    return;
-  }
-
-  // 🔥 DATOS
-  const entidad = document.getElementById("entidad").value.trim();
-  const celular = document.getElementById("celular").value.trim();
-  const correo = document.getElementById("correo").value.trim();
-
-  let facebook = formatearRed("facebook", document.getElementById("facebook").value);
-  let instagram = formatearRed("instagram", document.getElementById("instagram").value);
-  let tiktok = formatearRed("tiktok", document.getElementById("tiktok").value);
-
-  // 🔥 VALIDACIONES
-  if (!entidad || !celular || !correo) {
-    mensaje.innerText = "Completa los campos";
-    return;
-  }
-
-  if (!/^[0-9]{10}$/.test(celular)) {
-    mensaje.innerText = "Celular inválido";
-    return;
-  }
-
-  if (!/^[^@]+@[^@]+\.[a-zA-Z]{2,}$/.test(correo)) {
-    mensaje.innerText = "Correo inválido";
-    return;
-  }
-
-  // 🔥 CONTROL CELULAR FRONT
-  if ((user.cambiosCelular || 0) >= 2 && celular !== user.celular) {
-    mensaje.innerText = "Ya no puedes cambiar el número";
-    return;
-  }
-
-  try {
-
-    const res = await fetch(API + "/usuarios/" + userId, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        entidad,
-        celular,
-        correo,
-        facebook,
-        instagram,
-        tiktok
-      })
-    });
-
-    const data = await res.json();
-
-    if (!res.ok) {
-      mensaje.innerText = data.error;
-      return;
-    }
-
-    // 🔥 ACTUALIZAR LOCAL
-    localStorage.setItem("usuario", JSON.stringify(data));
-    user = data;
-
-    mensaje.innerText = "Guardado correctamente";
-
-    location.reload();
-
-  } catch (error) {
-    console.log(error);
-    mensaje.innerText = "Error de conexión";
-  }
-}
-
-</script>
-
+    <section class="perfil-vista" id="cuenta" role="tabpanel" aria-labelledby="tab-cuenta" hidden>
+      <article class="panel-card perfil-cuenta" aria-labelledby="titulo-cuenta">
+        <h2 id="titulo-cuenta">Datos de la cuenta</h2>
+        <p class="panel-muted">Esta información no se muestra en tu perfil público.</p>
+        <p id="estadoCuenta" class="panel-muted" role="status" aria-live="polite">Consultando los datos actuales de la cuenta…</p>
+        <button id="actualizarCuenta" class="btn btn-outline" type="button">Actualizar datos de cuenta</button>
+        <p id="limitesContacto" class="panel-muted"></p>
+        <dl class="perfil-datos" id="datosPrivados"></dl>
+        <div id="editor-privado" hidden></div>
+      </article>
+      <article class="panel-card" id="identidadPerfil" aria-labelledby="titulo-identidad" hidden>
+        <div class="section-heading">
+          <div><h2 id="titulo-identidad">Verificación de identidad</h2><p id="estadoIdentidad"></p></div>
+          <a id="accesoIdentidad" class="btn btn-outline" href="identidad.html" hidden>Ver verificación</a>
+        </div>
+      </article>
+    </section>
+  </main>
+  <script src="api-panel.js"></script>
+<script src="conexion-panel.js"></script>
+  <script src="perfil-panel.js"></script>
 </body>
 </html>

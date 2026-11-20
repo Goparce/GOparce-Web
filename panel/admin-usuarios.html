@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Usuarios turistas · GO PARCE</title>
+  <link rel="stylesheet" href="tema.css">
+  <style>
+    .page{min-height:100vh;padding:24px}.wrap{width:min(100%,1180px);margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:20px}.card{padding:20px;margin:14px 0;border:1px solid var(--gp-line);border-radius:16px;background:#fff;box-shadow:var(--gp-shadow)}.muted{color:var(--gp-muted)}.filter{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.filter input{min-width:min(100%,320px);padding:11px}.table-wrap{overflow-x:auto;border:1px solid var(--gp-line);border-radius:12px}table{border-collapse:collapse;width:100%;min-width:1100px;font-size:14px}th,td{padding:10px 12px;border-bottom:1px solid var(--gp-line);text-align:left;vertical-align:top}th{background:#eef3f6;color:var(--gp-blue-dark);white-space:nowrap}td.num{text-align:right;font-variant-numeric:tabular-nums}td small{display:block;color:var(--gp-muted);margin-top:3px}details{min-width:145px}details p{white-space:normal}.status{min-height:24px}.error{color:#a62d25}.actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px}.actions button{padding:11px 16px}@media(max-width:620px){.page{padding:14px}.top{align-items:flex-start;flex-direction:column}}
+  </style>
+</head>
+<body class="dashboard-page page">
+  <main class="wrap">
+    <header class="top"><div><p class="auth-accent"><strong>GO PARCE</strong> · Consola administrativa</p><h1>Usuarios turistas</h1></div><a href="admin.html">← Volver a administración</a></header>
+    <section class="card"><strong>Información para gestión y análisis.</strong><p class="muted">Los filtros de fecha aplican al registro de la cuenta. Intereses, seguimientos, comentarios, puntos, cupones y beneficios son acumulados o estados actuales; no representan actividad del período. Se excluyen contraseñas, cédula, teléfono personal, tokens y credenciales.</p>
+      <div class="filter"><label for="buscar">Buscar por código, nombre o correo</label><input id="buscar" type="search" maxlength="80" autocomplete="off"><label for="fechaDesde">Registro desde</label><input id="fechaDesde" type="date"><label for="fechaHasta">Registro hasta</label><input id="fechaHasta" type="date"><button id="btnBuscar" type="button">Aplicar filtros</button><button id="btnLimpiar" type="button">Limpiar</button></div>
+    </section>
+    <section class="card"><p id="estado" class="status muted" role="status" aria-live="polite">Cargando…</p><div class="table-wrap"><table><thead><tr><th>Turista</th><th>Correo de acceso</th><th>Registro</th><th>Intereses elegidos</th><th>Eventos de interés · estado actual</th><th>Entidades seguidas · actuales</th><th>Comentarios · acumulado</th><th>Puntos · saldo / ganados / usados acumulados</th><th>Cupones · adquiridos / redenciones acumulados</th><th>Beneficios · activos / usados / vencidos</th></tr></thead><tbody id="filas"></tbody></table></div><div class="actions"><span id="total" class="muted"></span><button id="btnMas" type="button" hidden>Cargar más</button></div></section>
+  </main>
+  <script src="api-panel.js"></script>
+<script>
+    const API = API_PANEL, KEY="goParceAdminToken", token=sessionStorage.getItem(KEY);
+    const estado=document.getElementById("estado"), filas=document.getElementById("filas"), buscar=document.getElementById("buscar"), btnMas=document.getElementById("btnMas");
+    let cursor="", acumulado=0, total=0, cargando=false;
+    function text(tag,value,cls=""){const el=document.createElement(tag);el.textContent=value;if(cls)el.className=cls;return el}
+    function fecha(value){if(!value)return "—";const d=new Date(value);return Number.isNaN(d.getTime())?"—":d.toLocaleDateString("es-CO")}
+    function numero(value){return Number(value||0).toLocaleString("es-CO")}
+    function filaUsuario(u){const tr=document.createElement("tr");tr.append(text("td",(u.codigo?u.codigo+" · ":"")+(u.nombre||"Turista")),text("td",u.correo||"—"),text("td",fecha(u.creadoEn)));
+      const intereses=text("td","");if(u.preferencias?.length){const d=document.createElement("details");d.append(text("summary",`${u.preferencias.length} categorías`),text("p",u.preferencias.join(", ")));intereses.append(d)}else intereses.textContent="Sin preferencias";tr.append(intereses);
+      for(const key of ["eventosInteresados","entidadesSeguidas","comentarios"])tr.append(text("td",numero(u[key]),"num"));
+      tr.append(text("td",`${numero(u.puntos?.saldo)} / ${numero(u.puntos?.ganados)} / ${numero(u.puntos?.gastados)}`,"num"));
+      tr.append(text("td",`${numero(u.cupones?.adquiridos)} / ${numero(u.cupones?.redenciones)}`,"num"));
+      tr.append(text("td",`${numero(u.beneficios?.activos)} / ${numero(u.beneficios?.usados)} / ${numero(u.beneficios?.vencidos)}`,"num"));return tr}
+    async function cargar(reiniciar){if(cargando)return;if(!token){location.replace("admin-login.html");return}if(reiniciar){cursor="";acumulado=0;filas.replaceChildren()}cargando=true;btnMas.disabled=true;estado.textContent="Cargando usuarios…";estado.classList.remove("error");
+      try{const params=new URLSearchParams({limite:"50"});const q=buscar.value.trim(),desde=document.getElementById("fechaDesde").value,hasta=document.getElementById("fechaHasta").value;if(q)params.set("buscar",q);if(desde)params.set("desde",desde);if(hasta)params.set("hasta",hasta);if(cursor)params.set("cursor",cursor);const r=await fetch(API+"/admin/usuarios?"+params,{headers:{Authorization:"Bearer "+token}});const data=await r.json().catch(()=>({}));if(r.status===401){sessionStorage.removeItem(KEY);location.replace("admin-login.html");return}if(r.status===403)throw Error("Tu cuenta no tiene permiso para consultar usuarios.");if(!r.ok)throw Error(data.error||"No se pudo cargar la información de usuarios.");const usuarios=data.usuarios||[];for(const u of usuarios)filas.append(filaUsuario(u));acumulado+=usuarios.length;total=data.total||0;cursor=data.siguienteCursor||"";estado.textContent=usuarios.length?"Información cargada.":(acumulado?"No hay más resultados.":"No se encontraron usuarios.");document.getElementById("total").textContent=`Mostrando ${numero(acumulado)} de ${numero(total)} usuarios`;btnMas.hidden=!cursor;
+      }catch(error){estado.textContent=error.message||"No se pudo cargar la información.";estado.classList.add("error")}finally{cargando=false;btnMas.disabled=false}}
+    document.getElementById("btnBuscar").addEventListener("click",()=>cargar(true));
+    document.getElementById("btnLimpiar").addEventListener("click",()=>{buscar.value="";document.getElementById("fechaDesde").value="";document.getElementById("fechaHasta").value="";cargar(true)});
+    buscar.addEventListener("keydown",e=>{if(e.key==="Enter")cargar(true)});
+    btnMas.addEventListener("click",()=>cargar(false));
+    cargar(true);
+  </script>
+</body>
+</html>

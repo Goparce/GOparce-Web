@@ -2,6 +2,7 @@
 
 <html>
 <head>
+  <meta charset="UTF-8">
   <title>GO PARCE - Cupones</title>
 
   <style>
@@ -71,18 +72,23 @@
 
   </style>
 
+  <link rel="stylesheet" href="tema.css">
 </head>
 
-<body>
+<body class="coupon-page">
+<div class="corner-back-wrap">
+  <button class="corner-back" type="button" onclick="volver()" aria-label="Volver al panel" title="Volver al panel"><span aria-hidden="true">←</span></button>
+  <span class="corner-back-label" aria-hidden="true">Volver al panel</span>
+</div>
 
-<!-- PANEL -->
+<main class="coupon-dashboard">
+<section class="coupon-create-row" aria-label="Crear cupón">
+<div class="panel coupon-form-panel">
 
-<div class="panel">
-
-<h2>Crear Cupón</h2>
+<div class="coupon-form-heading"><div><p class="coupon-kicker">PROMOCIONES</p><h1>Crear cupón</h1></div></div>
 
 <div class="grid"><label>Nombre:</label><input id="nombre" oninput="preview()"></div>
-<div class="grid"><label>Descripción:</label><input id="descripcion" oninput="preview()"></div>
+<div class="grid coupon-field-wide"><label>Descripción:</label><textarea id="descripcion" placeholder="Cuéntale a tus clientes qué incluye" oninput="preview()"></textarea></div>
 
 <div class="grid">
 <label>Tipo promoción:</label>
@@ -136,229 +142,190 @@
 <input id="cantidad" maxlength="2">
 </div>
 
-<div class="grid">
-<label>Imagen:</label>
-<input type="file" onchange="previewImagen(event)">
-</div>
+<div class="grid coupon-field-wide publication-photo-picker"><label for="fotosCupon">Fotos del cupón (máximo 4)</label><input id="fotosCupon" type="file" accept="image/jpeg,image/png,image/webp" multiple><small>JPG, PNG o WebP; hasta 2 MB por foto. El plan puede establecer un máximo menor.</small><div id="vistaFotosCupon" class="publication-photo-previews"></div></div>
 
-<!-- PREVIEW -->
-
-<div class="preview" id="preview">
-<h3>Vista previa</h3>
-<p id="pNombre"></p>
-<p id="pDesc"></p>
-<p id="pValor"></p>
-<img id="pImg" style="display:none;">
-</div>
-
-<button onclick="crearCupon()">Crear Cupón</button>
+<button class="coupon-submit" onclick="crearCupon()">Crear cupón</button>
+<p id="mensajeCupon" role="status" aria-live="polite"></p>
 
 </div>
 
-<!-- LISTADO -->
+<aside class="preview coupon-preview-panel" aria-labelledby="tituloPreviewCupon">
+  <p class="coupon-kicker">VISTA PREVIA</p>
+  <h2 id="tituloPreviewCupon">Así verán tu cupón</h2>
+  <div class="coupon-preview-card" id="preview">
+    <span class="coupon-preview-badge">PROMOCIÓN</span>
+    <h3 id="pNombre">Nombre de tu cupón</h3>
+    <p id="pDesc">La descripción aparecerá aquí.</p>
+    <strong id="pValor"></strong>
+  </div>
+</aside>
+</section>
 
-<div class="contenido">
+<section class="coupon-history surface" aria-labelledby="tituloHistorialCupones">
+  <header class="coupon-history-header">
+    <div><p class="coupon-kicker">TU ACTIVIDAD</p><h2 id="tituloHistorialCupones">Historial de cupones</h2></div>
+    <div class="coupon-stats" aria-label="Resumen de cupones">
+      <article class="coupon-stat-card"><span class="coupon-stat-label">Cupones creados</span><strong id="totalCupones">0</strong></article>
+      <article class="coupon-stat-card coupon-stat-active"><span class="coupon-stat-label">Cupones activos</span><strong id="cuponesActivos">0</strong></article>
+    </div>
+  </header>
+  <div class="coupon-history-tools">
+    <input id="buscarCupon" type="search" placeholder="Buscar por código, nombre o descripción" aria-label="Buscar cupones">
+    <select id="filtroEstadoCupon" aria-label="Filtrar cupones"><option value="todos">Todos los estados</option><option value="Activo">Activos</option><option value="Programado">Programados</option><option value="Vencido">Vencidos</option><option value="Agotado">Agotados</option></select>
+  </div>
+  <div id="listaCupones" class="cards-grid coupon-history-list"></div>
+</section>
+</main>
 
-<h2>Cupones</h2>
+<dialog id="detalleCupon" class="gp-panel-dialog details-modal" role="dialog" aria-modal="true" aria-labelledby="detalleCuponTitulo" onclick="if(event.target===this)cerrarDetalleCupon()"><div class="details-content"><button class="btn-secondary" type="button" onclick="cerrarDetalleCupon()">Cerrar</button><div id="contenidoDetalleCupon"></div></div></dialog>
 
-<div id="listaCupones"></div>
-
-</div>
-
+<script src="publicaciones-fotos.js"></script>
+<script src="api-panel.js"></script>
+<script src="dialogos-panel.js"></script>
+<script src="fechas-estados.js"></script>
+<script src="estados-panel.js"></script>
+<script src="conexion-panel.js"></script>
+<script src="operaciones-panel.js"></script>
 <script>
+const API = API_PANEL;
+const TOKEN = localStorage.getItem("authToken");
+let user = JSON.parse(localStorage.getItem("usuario") || "null");
+if (Array.isArray(user)) user = user[0];
+if (!TOKEN || !user || !user._id || !["negocio", "organizacion"].includes(String(user.tipo || "").toLowerCase())) window.location.replace("login.html");
+GPFotosPublicacion.configurar("fotosCupon", "vistaFotosCupon");
 
-const API = "http://localhost:3000";
-const user = JSON.parse(localStorage.getItem("usuario"));
+function volver() { window.location.href = "panel.html"; }
 
-if (!user) window.location.href = "index.html";
-
-// ================= TOGGLES =================
-
-function toggleUso() {
-  campoUso.style.display = uso.value === "multiple" ? "grid" : "none";
-}
-
-function toggleCantidad() {
-  campoCantidad.style.display =
-    tipoCantidad.value === "limitado" ? "grid" : "none";
-}
-
-function toggleValor() {
-  campoValor.style.display =
-    tipoPromo.value === "2x1" ? "none" : "grid";
-}
-
-// ================= PREVIEW =================
-
+function toggleUso() { campoUso.style.display = uso.value === "multiple" ? "grid" : "none"; }
+function toggleCantidad() { campoCantidad.style.display = tipoCantidad.value === "limitado" ? "grid" : "none"; }
+function toggleValor() { campoValor.style.display = tipoPromo.value === "2x1" ? "none" : "grid"; }
 function preview() {
-
-  pNombre.innerText = nombre.value;
-  pDesc.innerText = descripcion.value;
-
-  let tipo = tipoPromo.value;
-  let valor = valorPromo.value;
-
-  if (tipo === "porcentaje") {
-    pValor.innerText = valor ? valor + "% OFF" : "";
-  } else if (tipo === "valor") {
-    pValor.innerText = valor ? "$" + valor : "";
-  } else {
-    pValor.innerText = "2x1";
-  }
+  pNombre.textContent = nombre.value.trim() || "Nombre de tu cupón";
+  pDesc.textContent = descripcion.value.trim() || "La descripción aparecerá aquí.";
+  const tipo = tipoPromo.value;
+  const valor = valorPromo.value;
+  pValor.textContent = tipo === "porcentaje" ? (valor ? valor + "% OFF" : "Descuento") : tipo === "valor" ? (valor ? "$" + valor + " de descuento" : "Descuento especial") : "2x1";
 }
-
-function previewImagen(e) {
-  const file = e.target.files[0];
-  if (file) {
-    pImg.src = URL.createObjectURL(file);
-    pImg.style.display = "block";
-  }
+function generarCodigo() { return "CP-" + Math.random().toString(36).slice(2, 8).toUpperCase(); }
+function mostrarMensaje(texto, error = false) {
+  mensajeCupon.textContent = texto;
+  mensajeCupon.className = error ? "error-text" : "success";
 }
+function fechaLocal(valor) { return new Date(valor + "T00:00:00"); }
 
-// ================= CODIGO =================
-
-function generarCodigo() {
-  return "CP-" + Math.random().toString(36).substring(2,8).toUpperCase();
-}
-
-// ================= CREAR =================
-
-async function crearCupon() {
-
-  const codigo = generarCodigo();
-
-  if (!nombre.value || !fechaInicio.value || !fechaFin.value) {
-    alert("Completa campos obligatorios");
-    return;
-  }
-
-  if (tipoPromo.value !== "2x1" && !valorPromo.value) {
-    alert("Ingresa valor");
-    return;
-  }
-
-  if (uso.value === "multiple" && (maxUso.value < 1 || maxUso.value > 5)) {
-    alert("Máx uso 1-5");
-    return;
-  }
+async function crearCuponDatos() {
+  mostrarMensaje("");
+  const nombreLimpio = nombre.value.trim();
+  const desde = fechaInicio.value;
+  const hasta = fechaFin.value;
+  const valor = Number(valorPromo.value);
+  const usos = Number(maxUso.value);
+  const inventario = Number(cantidad.value);
+  if (!nombreLimpio || !descripcion.value.trim() || !desde || !hasta) return mostrarMensaje("Completa nombre, descripción y fechas.", true);
+  if (fechaLocal(hasta) < fechaLocal(desde)) return mostrarMensaje("La fecha final debe ser igual o posterior a la inicial.", true);
+  if (tipoPromo.value === "porcentaje" && (!Number.isFinite(valor) || valor < 1 || valor > 100)) return mostrarMensaje("El descuento debe estar entre 1 y 100 %.", true);
+  if (tipoPromo.value === "valor" && (!Number.isFinite(valor) || valor <= 0)) return mostrarMensaje("Ingresa un valor de descuento mayor que cero.", true);
+  if (uso.value === "multiple" && (!Number.isInteger(usos) || usos < 1 || usos > 5)) return mostrarMensaje("Los usos máximos deben estar entre 1 y 5.", true);
+  if (tipoCantidad.value === "limitado" && (!Number.isInteger(inventario) || inventario < 1)) return mostrarMensaje("La cantidad debe ser un número entero mayor que cero.", true);
 
   const data = {
-    nombre: nombre.value,
-    descripcion: descripcion.value,
-    tipoPromo: tipoPromo.value,
-    valorPromo: valorPromo.value,
-    codigo,
-    fechaInicio: fechaInicio.value,
-    fechaFin: fechaFin.value,
-    aplica: aplica.value,
-    uso: uso.value,
-    maxUso: uso.value === "multiple" ? maxUso.value : 1,
-    cantidad:
-      tipoCantidad.value === "limitado" ? cantidad.value : "ilimitado",
-    usuario_id: user._id,
-    adquiridos: 0,
-    fecha_publicacion: new Date(),
-    usos: []
+    nombre: nombreLimpio, descripcion: descripcion.value.trim(), tipoPromo: tipoPromo.value,
+    valorPromo: tipoPromo.value === "2x1" ? "" : String(valor), codigo: generarCodigo(),
+    fechaInicio: desde, fechaFin: hasta, aplica: aplica.value, uso: uso.value,
+    maxUso: uso.value === "multiple" ? usos : 1,
+    cantidad: tipoCantidad.value === "limitado" ? inventario : "ilimitado",
+    usuario_id: user._id, adquiridos: 0, fecha_publicacion: new Date(), usos: []
   };
+  const fotosCuponSeleccionadas = Array.from(document.getElementById("fotosCupon").files || []);
+  try { await GPFotosPublicacion.validarPlan(API, TOKEN, fotosCuponSeleccionadas); }
+  catch (error) { alert(error.message || "No se pudieron validar las fotos."); return; }
 
-  await fetch(API + "/cupones", {
-    method: "POST",
-    headers: {"Content-Type":"application/json"},
-    body: JSON.stringify(data)
-  });
-
-  alert("Cupón creado 🎟");
-  cargarCupones();
+  try {
+    const res = await GPOperaciones.crear(API + "/cupones", { method: "POST", headers: {"Content-Type":"application/json", "Authorization":"Bearer " + TOKEN}, body: JSON.stringify(data) });
+    const respuesta = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(respuesta.error || "No se pudo guardar el cupón.");
+    let errorFotos = null;
+    if (fotosCuponSeleccionadas.length) {
+      try { await GPFotosPublicacion.subir(API, TOKEN, "cupon", respuesta._id, fotosCuponSeleccionadas); }
+      catch (error) { errorFotos = error; }
+    }
+    GPFotosPublicacion.limpiar("fotosCupon", "vistaFotosCupon");
+    if (errorFotos) alert("El cupón quedó creado, pero solo se guardaron " + Number(errorFotos.fotosGuardadas || 0) + " de " + fotosCuponSeleccionadas.length + " fotos. Usa Completar fotos en el aviso de esta página; no vuelvas a crear el cupón.");
+    mostrarMensaje("Cupón creado correctamente.");
+    nombre.value = ""; descripcion.value = ""; valorPromo.value = ""; preview();
+    await cargarCupones();
+    window.GPFormulario?.publicado(Boolean(errorFotos));
+  } catch (error) { alert(error.message || "No se pudo conectar con el servidor."); }
 }
 
-// ================= LISTAR =================
+let cuponesPropios = [];
+function actualizarEstadisticasCupones() {
+  document.getElementById("totalCupones").textContent = cuponesPropios.length.toLocaleString("es-CO");
+  document.getElementById("cuponesActivos").textContent = cuponesPropios.filter(c => estadoCupon(c) === "Activo").length.toLocaleString("es-CO");
+}
+function estadoCupon(c) { return c.estadoActual || GPFechasEstados.estadoCupon(c); }
+function vigenciaCupon(c) { return c.estadoVigencia || GPFechasEstados.vigenciaCupon(c); }
+function verDetalleCupon(c) {
+  const host=document.getElementById("contenidoDetalleCupon");host.replaceChildren();
+  const h=document.createElement("h2");h.id="detalleCuponTitulo";h.textContent=c.nombre||"Cupón";host.append(h);const galeria=c.moderacionRetirado?null:GPFotosPublicacion.galeria(c.fotos,API);if(galeria)host.append(galeria);
+  const promo=c.tipoPromo==="porcentaje"?(c.valorPromo+"% de descuento"):c.tipoPromo==="valor"?("$"+c.valorPromo):"2x1";
+  const filas=[["Descripción",c.descripcion],["Visibilidad",GPEstados.visibilidad(c)],["Disponibilidad",estadoCupon(c)],["Estado de vigencia",vigenciaCupon(c)],["Promoción",promo],["Vigencia",GPFechasEstados.formatearDia(c.fechaInicio)+" – "+GPFechasEstados.formatearDia(c.fechaFin)],["Aplica para",c.aplica],["Uso",c.uso==="multiple"?"Múltiple ("+c.maxUso+" veces)":"Único"],["Cantidad",c.cantidad==="ilimitado"?"Ilimitada":c.cantidad],["Adquiridos",c.adquiridos||0],["Código",c.codigo],["Publicado",c.fecha_publicacion?new Date(c.fecha_publicacion).toLocaleDateString("es-CO"):"—"]];
+  filas.forEach(([k,v])=>{const p=document.createElement("p"),b=document.createElement("strong");b.textContent=k+": ";p.append(b,document.createTextNode(String(v||"—")));host.append(p);});
+  GPFotosPublicacion.agregarControl(host, API, TOKEN, "cupon", c);
+  GPDialogos.abrir("detalleCupon");
+}
+function cerrarDetalleCupon(){GPDialogos.cerrar("detalleCupon");}
+function filtrarCupones() {
+  actualizarEstadisticasCupones();
+  const q=document.getElementById("buscarCupon").value.trim().toLocaleLowerCase("es");
+  const filtro=document.getElementById("filtroEstadoCupon").value;
+  const lista=document.getElementById("listaCupones");lista.replaceChildren();
+  const visibles=cuponesPropios.filter(c=>(String(c.codigo||"")+" "+String(c.nombre||"")+" "+String(c.descripcion||"")).toLocaleLowerCase("es").includes(q)&&(filtro==="todos"||estadoCupon(c)===filtro));
+  if(!visibles.length){const p=document.createElement("p");p.className="empty-state";p.textContent=cuponesPropios.length?"No hay cupones para esta búsqueda.":"Aún no has creado cupones.";lista.append(p);return;}
+  visibles.forEach(c=>{
+    const card=document.createElement("article");card.className="summary-card";
+    const h=document.createElement("h3");h.textContent=c.nombre||"Cupón";card.append(h);
+    const d=document.createElement("p");d.className="summary-desc";d.textContent=c.descripcion||"Sin descripción";card.append(d);const galeria=c.moderacionRetirado?null:GPFotosPublicacion.galeria(c.fotos,API);if(galeria)card.append(galeria);
+    const meta=document.createElement("div");meta.className="summary-meta";const estado=estadoCupon(c),badge=document.createElement("span");badge.className="status "+(estado==="Programado"?"pending":estado==="Vencido"?"expired":estado==="Agotado"?"soldout":"");badge.textContent=estado;meta.append(badge,document.createTextNode("Publicado: "+(c.fecha_publicacion?new Date(c.fecha_publicacion).toLocaleDateString("es-CO"):"—")));
+    if(c.impulsoActivo&&!c.moderacionRetirado){const impulso=document.createElement("span");impulso.className="status pending";impulso.textContent="Destacado hasta vencer o agotarse";meta.append(impulso);}
+    if(estado!==vigenciaCupon(c)){const vigencia=document.createElement("span");vigencia.className="status";vigencia.textContent=vigenciaCupon(c);meta.append(vigencia);}
+    if(c.moderacionRetirado)meta.append(GPEstados.etiqueta(c));
+    card.append(meta);
+    const acciones=document.createElement("div");acciones.className="summary-actions";const impulsar=document.createElement("button");impulsar.textContent=c.impulsoActivo?"Impulso activo":"Impulsar cupón";impulsar.disabled=Boolean(c.moderacionRetirado)||c.impulsoActivo||estado!=="Activo";if(c.impulsoActivo)impulsar.className="btn-secondary";impulsar.onclick=()=>impulsarCupon(c,impulsar);acciones.append(impulsar);const btn=document.createElement("button");btn.className="btn-secondary";btn.textContent="Ver más";btn.onclick=()=>verDetalleCupon(c);acciones.append(btn);card.append(acciones);lista.append(card);
+  });
+}
+document.getElementById("buscarCupon").addEventListener("input",filtrarCupones);
+document.getElementById("filtroEstadoCupon").addEventListener("change",filtrarCupones);
+
+async function impulsarCupon(cupon,boton){
+  if(boton.disabled)return;
+  boton.disabled=true;boton.textContent="Activando…";
+  try{
+    const res=await GPOperaciones.crear(API+"/impulsar/cupon/"+encodeURIComponent(cupon._id),{method:"POST",headers:{"Authorization":"Bearer "+TOKEN}});
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok)throw new Error(data.error||"No se pudo impulsar el cupón.");
+    mostrarMensaje("Cupón destacado hasta vencer o agotarse.");
+    await cargarCupones();
+  }catch(error){
+    alert(error.message||"No hubo conexión. Revisa el servidor e inténtalo de nuevo.");
+    boton.disabled=false;boton.textContent="Impulsar cupón";
+  }
+}
 
 async function cargarCupones() {
-
-  const res = await fetch(API + "/cupones");
-  const data = await res.json();
-
-  listaCupones.innerHTML = "";
-
-  data.filter(c => c.usuario_id == user._id)
-      .sort((a,b)=> new Date(a.fechaFin)-new Date(b.fechaFin))
-      .forEach(c => {
-
-        const hoy = new Date();
-        const fin = new Date(c.fechaFin);
-
-        let estado = "Activo";
-        let clase = "activo";
-
-        if (fin < hoy) {
-          estado = "Vencido";
-          clase = "vencido";
-        }
-
-        if (c.cantidad !== "ilimitado" && c.adquiridos >= c.cantidad) {
-          estado = "Agotado";
-          clase = "agotado";
-        }
-
-listaCupones.innerHTML += `
-  <div class="card">
-
-    <h3>${c.nombre}</h3>
-
-    <p><strong>Descripción:</strong> ${c.descripcion}</p>
-
-    <p><strong>Estado:</strong> <span class="${clase}">${estado}</span></p>
-
-    <p><strong>Tipo:</strong> ${
-      c.tipoPromo === "porcentaje" ? "Descuento %" :
-      c.tipoPromo === "valor" ? "Valor fijo" :
-      "2x1"
-    }</p>
-
-    <p><strong>Valor:</strong> ${
-      c.tipoPromo === "porcentaje" ? c.valorPromo + "%" :
-      c.tipoPromo === "valor" ? "$" + c.valorPromo :
-      "2x1"
-    }</p>
-
-    <p><strong>Aplica para:</strong> ${c.aplica}</p>
-
-    <p><strong>Fecha inicio:</strong> ${
-      new Date(c.fechaInicio).toLocaleDateString()
-    }</p>
-
-    <p><strong>Fecha fin:</strong> ${
-      new Date(c.fechaFin).toLocaleDateString()
-    }</p>
-
-    <p><strong>Uso:</strong> ${
-      c.uso === "multiple"
-        ? "Múltiple (" + c.maxUso + " veces)"
-        : "Único"
-    }</p>
-
-    <p><strong>Cantidad:</strong> ${
-      c.cantidad === "ilimitado"
-        ? "Ilimitado"
-        : c.cantidad
-    }</p>
-
-    <p><strong>Adquiridos:</strong> ${c.adquiridos}</p>
-
-    <p><strong>Código:</strong> ${c.codigo}</p>
-
-    <p><strong>Publicado:</strong> ${
-      new Date(c.fecha_publicacion).toLocaleDateString()
-    }</p>
-
-  </div>
-        `;
-      });
+  try {
+    const res = await GPConexion.solicitar(API + "/mis/cupones", { headers: { "Authorization": "Bearer " + TOKEN } });
+    if (!res.ok) throw new Error("No se pudieron cargar los cupones.");
+    const data = await res.json();
+    cuponesPropios=(Array.isArray(data)?data:[]).filter(c=>String(c.usuario_id)===String(user._id));
+    filtrarCupones();
+  } catch (error) { GPConexion.errorEn(listaCupones, error.message || "No se pudo conectar con el servidor.", cargarCupones); }
 }
-
-// ================= INIT =================
+window.addEventListener("gp:fotos-actualizadas", cargarCupones);
+preview();
 cargarCupones();
 
+async function crearCupon() { return GPOperaciones.ejecutar("crearCupon", document.querySelector('[onclick="crearCupon()"]'), crearCuponDatos); }
 </script>
 
 </body>

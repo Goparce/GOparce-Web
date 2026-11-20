@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Planes y cuotas · GO PARCE</title>
+  <link rel="stylesheet" href="tema.css">
+  <style>
+    .planes-page{min-height:100vh;padding:24px}
+    .planes-wrap{width:min(100%,1100px);margin:0 auto}
+    .planes-top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
+    .planes-top a{font-weight:700}
+    .aviso{padding:16px 18px;margin:14px 0;border:1px solid #f2d78b;border-radius:14px;background:#fff9e8;color:#5e4a15}
+    .plan-card{padding:22px;margin:16px 0;background:#fff;border:1px solid var(--gp-line);border-radius:18px;box-shadow:var(--gp-shadow)}
+    .plan-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+    .plan-state{display:inline-block;padding:6px 10px;border-radius:999px;background:#eef3f6;color:#4a6574;font-size: 14px;font-weight:700}
+    .plan-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:14px 0}
+    .plan-fields label{display:block}
+    .plan-fields input{display:block;width:100%;margin-top:6px}
+    fieldset{margin:16px 0;padding:14px;border:1px solid var(--gp-line);border-radius:14px}
+    legend{padding:0 7px;font-weight:800;color:var(--gp-blue-dark)}
+    .toggle-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:9px}
+    .toggle-grid label{display:flex;align-items:center;gap:9px;font-weight:600}
+    .toggle-grid input{width:18px;height:18px}
+    .plan-note{color:var(--gp-muted);font-size:14px}
+    .plan-msg{min-height:22px;margin:10px 0}
+    .plan-msg.error{color:#a62d25}
+    .plan-msg.success{color:#23713d}
+    .save-plan{padding:12px 18px}
+    @media(max-width:600px){.planes-page{padding:14px}.plan-card{padding:16px}.planes-top{align-items:flex-start;flex-direction:column}}
+  </style>
+</head>
+<body class="dashboard-page planes-page">
+  <main class="planes-wrap">
+    <header class="planes-top">
+      <div>
+        <p class="auth-accent"><strong>GO PARCE</strong> · Consola administrativa</p>
+        <h1>Planes y cuotas</h1>
+      </div>
+      <a href="admin.html">← Volver a administración</a>
+    </header>
+    <section class="aviso">
+      <strong>Configuración de reglas, sin precios.</strong>
+      Los límites se cuentan por mes calendario. Deja un campo vacío para indicar sin límite; escribe 0 para bloquear esa acción.
+      Las reglas guardadas se aplican a nuevas publicaciones e impulsos. El máximo de fotos por publicación y su habilitación se aplican desde el panel y el backend. Full se asigna manualmente por entidad; los comentarios en eventos siguen pendientes.
+    </section>
+    <p id="estadoPlanes" class="admin-muted" role="status" aria-live="polite">Cargando planes…</p>
+    <div id="listaPlanes"></div>
+  </main>
+  <script src="api-panel.js"></script>
+<script src="permisos-admin.js"></script>
+<script>
+    const API = API_PANEL;
+    const TOKEN_KEY = "goParceAdminToken";
+    const token = sessionStorage.getItem(TOKEN_KEY);
+    const estado = document.getElementById("estadoPlanes");
+    const lista = document.getElementById("listaPlanes");
+    const LIMITES = {
+      publicacionesMensuales: [
+        ["eventos", "Eventos publicados"],
+        ["servicios", "Servicios publicados"],
+        ["noticias", "Noticias publicadas"],
+        ["cupones", "Cupones publicados"],
+      ],
+      impulsosMensuales: [
+        ["eventos", "Impulsos de eventos"],
+        ["servicios", "Impulsos de servicios"],
+        ["noticias", "Impulsos de noticias"],
+        ["cupones", "Impulsos de cupones"]
+      ]
+    };
+    const FUNCIONES = [
+      ["crearEventos", "Crear eventos"],
+      ["crearServicios", "Crear servicios"],
+      ["crearNoticias", "Crear noticias"],
+      ["crearCupones", "Crear cupones"],
+      ["crearMuro", "Crear perfil de muro"],
+      ["comentarEventos", "Comentar eventos"],
+      ["subirFotos", "Subir fotos a publicaciones"],
+      ["impulsarEventos", "Impulsar eventos"],
+      ["impulsarServicios", "Impulsar servicios"],
+      ["impulsarNoticias", "Impulsar noticias"],
+      ["impulsarCupones", "Impulsar cupones"]
+    ];
+    function crear(tag, clase, texto) {
+      const el = document.createElement(tag);
+      if (clase) el.className = clase;
+      if (texto !== undefined) el.textContent = texto;
+      return el;
+    }
+    async function leerJson(url, opciones = {}) {
+      const respuesta = await fetch(url, {
+        ...opciones,
+        headers: { ...(opciones.headers || {}), Authorization: "Bearer " + token }
+      });
+      const datos = await respuesta.json().catch(() => ({}));
+      if (!respuesta.ok) throw new Error(datos.error || "No se pudo completar la acción.");
+      return datos;
+    }
+    function crearGrupoLimites(plan, claveGrupo, titulo) {
+      const fieldset = document.createElement("fieldset");
+      fieldset.appendChild(crear("legend", "", titulo));
+      const campos = crear("div", "plan-fields");
+      for (const [clave, etiqueta] of LIMITES[claveGrupo]) {
+        const label = crear("label", "", etiqueta);
+        const input = document.createElement("input");
+        input.type = "number";
+        input.min = "0";
+        input.max = "10000";
+        input.step = "1";
+        input.dataset.grupo = claveGrupo;
+        input.dataset.clave = clave;
+        const valor = plan.limites?.[claveGrupo]?.[clave];
+        input.value = valor === null || valor === undefined ? "" : String(valor);
+        input.placeholder = "Ilimitado";
+        input.setAttribute("aria-label", etiqueta + " por mes");
+        label.appendChild(input);
+        campos.appendChild(label);
+      }
+      fieldset.appendChild(campos);
+      return fieldset;
+    }
+    function crearFunciones(plan) {
+      const fieldset = document.createElement("fieldset");
+      fieldset.appendChild(crear("legend", "", "Funciones habilitadas"));
+      const grid = crear("div", "toggle-grid");
+      for (const [clave, etiqueta] of FUNCIONES) {
+        const label = document.createElement("label");
+        const input = document.createElement("input");
+        input.type = "checkbox";
+        input.dataset.clave = clave;
+        input.checked = Boolean(plan.funciones?.[clave]);
+        label.append(input, document.createTextNode(etiqueta));
+        grid.appendChild(label);
+      }
+      fieldset.appendChild(grid);
+      return fieldset;
+    }
+    function crearTarjeta(plan) {
+      const card = crear("article", "plan-card");
+      const header = crear("div", "plan-heading");
+      const titulo = document.createElement("div");
+      titulo.appendChild(crear("h2", "", plan.nombre));
+      const textoEstado = plan.reglasConfiguradas ? "Reglas guardadas" : "Pendiente de configurar";
+      header.append(titulo, crear("span", "plan-state", plan.personalizado ? "Asignación manual · Full" : textoEstado));
+      card.appendChild(header);
+      if (plan.personalizado) {
+        card.appendChild(crear("p", "plan-note", "Full requiere especificaciones para cada entidad y solo podrá asignarlo una persona administradora."));
+      } else if (plan.reglasConfiguradas) {
+        card.appendChild(crear("p", "plan-note", "Las reglas guardadas se aplican a nuevas publicaciones e impulsos."));
+      }
+      card.appendChild(crearGrupoLimites(plan, "publicacionesMensuales", "Límites de publicaciones al mes"));
+      card.appendChild(crearGrupoLimites(plan, "impulsosMensuales", "Límites de impulsos al mes"));
+      const fotos = document.createElement("fieldset");
+      fotos.appendChild(crear("legend", "", "Fotos"));
+      const labelFotos = crear("label", "", "Máximo de fotos por publicación (0 a 4)");
+      const inputFotos = document.createElement("input");
+      inputFotos.type = "number";
+      inputFotos.min = "0";
+      inputFotos.max = "4";
+      inputFotos.step = "1";
+      inputFotos.dataset.fotos = "true";
+      inputFotos.value = String(plan.limites?.fotosPorPublicacion ?? 4);
+      labelFotos.appendChild(inputFotos);
+      fotos.appendChild(labelFotos);
+      card.appendChild(fotos);
+      card.appendChild(crearFunciones(plan));
+
+      const mensaje = crear("p", "plan-msg", "");
+      mensaje.setAttribute("role", "status");
+      const guardar = crear("button", "save-plan", "Guardar reglas");
+      guardar.type = "button";
+      guardar.addEventListener("click", () => guardarPlan(plan.codigo, card, mensaje, guardar));
+      card.append(mensaje, guardar);
+      if (!GPAdmin.puede("planes:editar")) {
+        GPAdmin.soloLectura(card); guardar.hidden = true; mensaje.textContent = "Solo consulta. Tu cuenta no tiene permiso para editar planes.";
+      }
+      return card;
+    }
+    function leerLimites(card, grupo) {
+      const valores = {};
+      card.querySelectorAll('input[data-grupo="' + grupo + '"]').forEach(input => {
+        valores[input.dataset.clave] = input.value.trim() === "" ? null : Number(input.value);
+      });
+      return valores;
+    }
+    function guardarPlan(codigo, card, mensaje, boton) {
+      if (!GPAdmin.puede("planes:editar")) return;
+      const limiteFotos = Number(card.querySelector('input[data-fotos="true"]').value);
+      const funciones = {};
+      card.querySelectorAll(".toggle-grid input").forEach(input => funciones[input.dataset.clave] = input.checked);
+      const payload = {
+        limites: {
+          publicacionesMensuales: leerLimites(card, "publicacionesMensuales"),
+          impulsosMensuales: leerLimites(card, "impulsosMensuales"),
+          fotosPorPublicacion: limiteFotos
+        },
+        funciones
+      };
+      if (!Number.isInteger(limiteFotos) || limiteFotos < 0 || limiteFotos > 4) {
+        mensaje.textContent = "El máximo de fotos debe ser un número entre 0 y 4.";
+        mensaje.className = "plan-msg error";
+        return;
+      }
+      for (const input of card.querySelectorAll('input[type="number"][data-grupo]')) {
+        if (input.value !== "" && (!Number.isInteger(Number(input.value)) || Number(input.value) < 0 || Number(input.value) > 10000)) {
+          mensaje.textContent = "Los límites mensuales deben ser enteros entre 0 y 10000, o quedar vacíos para sin límite.";
+          mensaje.className = "plan-msg error";
+          return;
+        }
+      }
+      boton.disabled = true;
+      mensaje.textContent = "Guardando…";
+      mensaje.className = "plan-msg";
+      leerJson(API + "/admin/planes/" + encodeURIComponent(codigo), {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      }).then(() => {
+        mensaje.textContent = "Reglas guardadas y aplicadas a nuevas publicaciones e impulsos.";
+        mensaje.className = "plan-msg success";
+        const estado = card.querySelector(".plan-state");
+        if (!codigo || codigo !== "full") estado.textContent = "Reglas guardadas";
+      }).catch(error => {
+        mensaje.textContent = error.message || "No se pudieron guardar las reglas.";
+        mensaje.className = "plan-msg error";
+      }).finally(() => { boton.disabled = false; });
+    }
+    async function cargarPlanes() {
+      if (!token) { location.replace("admin-login.html"); return; }
+      try {
+        GPAdmin.configurar(await leerJson(API + "/admin/sesion"));
+        const planes = await leerJson(API + "/admin/planes");
+        lista.replaceChildren(...planes.map(crearTarjeta));
+        estado.textContent = GPAdmin.puede("planes:editar") ? "Configura cada plan y guarda los cambios." : "Consulta las reglas actuales de cada plan.";
+      } catch (error) {
+        estado.textContent = error.message || "No se pudieron cargar los planes.";
+        estado.className = "admin-error";
+        if (/sesión|cuenta administradora/i.test(error.message || "")) {
+          sessionStorage.removeItem(TOKEN_KEY);
+          location.replace("admin-login.html");
+        }
+      }
+    }
+    cargarPlanes();
+  </script>
+</body>
+</html>

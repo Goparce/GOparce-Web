@@ -1,264 +1,145 @@
 <!DOCTYPE html>
-
-<html>
+<html lang="es">
 <head>
-  <title>GO PARCE - Panel</title>
-
-  <style>
-    body {
-      font-family: Arial;
-      background: #f4f6f8;
-      margin: 20px;
-    }
-
-    .menu button {
-      margin-right: 10px;
-      padding: 10px;
-      cursor: pointer;
-    }
-
-    .card {
-      background: white;
-      padding: 15px;
-      border-radius: 10px;
-      margin-bottom: 10px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
-    }
-
-    .activo { color: green; }
-    .finalizado { color: red; }
-    .proximo { color: orange; }
-
-    .acciones button {
-      margin-right: 10px;
-      margin-top: 10px;
-    }
-
-    .destacado {
-      background: gold;
-      padding: 3px 6px;
-      border-radius: 5px;
-      font-size: 12px;
-    }
-
-    .modal {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background: rgba(0,0,0,0.6);
-      display: none;
-      justify-content: center;
-      align-items: center;
-    }
-
-    .modal-content {
-      background: white;
-      padding: 20px;
-      border-radius: 10px;
-      width: 400px;
-    }
-
-  </style>
-
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#5B3A78">
+  <title>Inicio del panel | GO PARCE</title>
+  <link rel="stylesheet" href="tema.css">
+  <link rel="stylesheet" href="panel-inicio.css">
 </head>
+<body class="panel-inicio panel-principal">
+  <header class="panel-topbar">
+    <div class="panel-topbar-inner">
+      <img class="panel-logo" src="GO-PARCE-pin-y-nombre.png" alt="GO PARCE" width="2400" height="722">
+      <button class="btn btn-quiet" id="cerrarSesion" type="button">Cerrar sesión</button>
+    </div>
+  </header>
 
-<body>
+  <main class="panel-container">
+    <section class="panel-card panel-welcome" aria-labelledby="tituloPanel">
+      <aside class="profile-card" aria-label="Tu perfil y plan">
+        <div class="avatar-wrap">
+          <div id="avatarFallback" class="avatar-fallback" aria-hidden="true">GP</div>
+          <img id="fotoPerfilPanel" class="avatar" alt="Foto de perfil">
+        </div>
+        <div class="profile-information">
+          <p class="panel-kicker" id="saludoUsuario">Tu espacio de gestión</p>
+          <h1 id="tituloPanel">Hola, <span id="nombreSaludo">parce</span></h1>
+          <span id="entidadPerfil" class="profile-name">Tu negocio</span>
+          <p class="profile-plan" id="planPerfil" role="status">Consultando plan…</p>
+          <div class="profile-actions">
+            <a class="btn btn-primary" href="perfil.html">Ver mi perfil</a>
+            <button class="btn btn-outline" id="mejorarPlan" type="button" aria-haspopup="dialog">Mejorar plan</button>
+            <button class="btn btn-quiet" id="reintentarPlan" type="button" hidden>Consultar plan</button>
+          </div>
+        </div>
+      </aside>
+    <nav class="panel-nav" aria-label="Opciones del panel">
+      <a class="btn btn-outline" href="crear-evento.html#eventos-publicados">Eventos</a>
+      <a class="btn btn-outline" href="mural.html">Mural</a>
+      <a class="btn btn-outline" href="cupones.html#tituloHistorialCupones">Cupones</a>
+      <button class="btn btn-primary" id="crearPublicacion" type="button" aria-haspopup="dialog" data-requiere-publicacion>Crear publicación</button>
+    </nav>
+    </section>
 
-<h1>Panel GO PARCE</h1>
+    <section class="panel-card panel-attention" id="pendientes" aria-labelledby="tituloPendientes" hidden>
+      <h2 id="tituloPendientes">Requiere tu atención</h2>
+      <div id="estadoIdentidadPanel" class="attention-item" hidden>
+        <div><strong id="tituloIdentidadPanel"></strong><p id="textoIdentidadPanel"></p></div>
+        <a href="identidad.html" class="btn btn-outline">Ver verificación</a>
+      </div>
+      <div id="avisoCupon" class="attention-item" hidden>
+        <div><strong id="tituloAvisoCupon"></strong><p id="textoAvisoCupon"></p></div>
+        <a href="cupones.html#tituloHistorialCupones" class="btn btn-outline">Revisar cupones</a>
+      </div>
+    </section>
 
-<p id="bienvenida"></p>
+    <div class="dashboard-workspace">
+      <section class="panel-card" id="eventos" aria-labelledby="tituloEventos">
+        <div class="section-heading">
+          <div><h2 id="tituloEventos">Mis eventos</h2><p>Próximos y en curso.</p></div>
+        </div>
+        <dl class="panel-indicadores" aria-label="Resumen de eventos">
+          <div><dt>Próximos</dt><dd id="totalEventos">—</dd></div>
+          <div><dt>Intereses registrados</dt><dd id="interesadosEventos">—</dd></div>
+        </dl>
+        <div id="contenedorEventos" class="stack"><p class="loading">Cargando tus eventos…</p></div>
+        <div class="card-actions"><a class="btn btn-outline" href="crear-evento.html#eventos-publicados">Ver todos los eventos</a></div>
+        <details class="panel-intereses" id="intereses">
+          <summary>Eventos con más intereses</summary>
+          <div id="graficoInteresados"><p class="loading">Calculando actividad…</p></div>
+        </details>
+      </section>
 
-<button onclick="logout()">Cerrar sesión</button>
+        <section class="panel-card" id="mural" aria-labelledby="tituloMural">
+          <div class="section-heading">
+            <div><h2 id="tituloMural">Mi mural</h2><p>Tu espacio público en GO PARCE.</p></div>
+            <span id="estadoMural" class="badge">Cargando</span>
+          </div>
+          <div id="contenedorMural"><p class="loading">Cargando tu mural…</p></div>
+          <div class="card-actions">
+            <a class="btn btn-primary" href="mural.html">Editar mural</a>
+            <a class="btn btn-outline" href="mural.html#servicios-publicados">Servicios</a>
+            <a class="btn btn-outline" href="mural.html#noticias-publicadas">Noticias</a>
+          </div>
+          <div class="panel-subheading"><h3>Publicaciones recientes</h3></div>
+          <div id="publicacionesMural" class="stack"><p class="loading">Cargando publicaciones…</p></div>
+        </section>
 
-<hr>
+        <section class="panel-card" id="cupones" aria-labelledby="tituloCupones">
+          <div class="section-heading">
+            <div><h2 id="tituloCupones">Cupones</h2><p>Vigencia, disponibilidad y canjes.</p></div>
+          </div>
+          <dl class="panel-indicadores" aria-label="Resumen de cupones">
+            <div><dt>Vigentes</dt><dd id="totalCupones">—</dd></div>
+          </dl>
+          <p id="resumenCupones" class="panel-muted"></p>
+          <div id="contenedorCupones" class="stack"><p class="loading">Cargando cupones…</p></div>
+          <div class="card-actions"><a class="btn btn-outline" href="cupones.html#tituloHistorialCupones">Ver historial de cupones</a></div>
+        </section>
+    </div>
+  </main>
 
-<div class="menu">
-  <button onclick="irPerfil()">Perfil</button>
-  <button onclick="irCrearEvento()">Crear Evento</button>
-  <button onclick="irMural()">Mural</button>
-  <button onclick="irCupones()">Cupones 🎟</button>
-</div>
-
-<hr>
-
-<h2>Mis Eventos</h2>
-
-<p id="totalEventos"></p>
-
-<div id="contenedorEventos"></div>
-
-<!-- MODAL -->
-
-<div id="modalDetalle" class="modal">
-  <div class="modal-content">
-    <h3 id="detalleTitulo"></h3>
+  <dialog id="mejorarPlanDialogo" class="evento-dialog" aria-labelledby="tituloMejorarPlan">
+    <div class="section-heading"><h2 id="tituloMejorarPlan" tabindex="-1">Mejora tu plan</h2><form method="dialog"><button class="btn btn-quiet" aria-label="Cerrar" type="submit">✕</button></form></div>
+    <p id="planActualDialogo">Consultando tu plan actual…</p>
+    <p>Pronto podrás consultar las opciones para mejorar tu plan desde aquí.</p>
+  </dialog>
+  <dialog id="crearPublicacionDialogo" class="evento-dialog" aria-labelledby="tituloCrearPublicacion">
+    <h2 id="tituloCrearPublicacion" tabindex="-1" autofocus>Crear publicación</h2>
+    <p>Elige qué quieres compartir.</p>
+    <nav class="crear-opciones" aria-label="Tipo de publicación">
+      <button class="btn btn-outline" type="button" data-formulario="evento">Evento</button>
+      <button class="btn btn-outline" type="button" data-formulario="servicio">Servicio</button>
+      <button class="btn btn-outline" type="button" data-formulario="noticia">Noticia</button>
+      <button class="btn btn-outline" type="button" data-formulario="cupon">Cupón</button>
+    </nav>
+    <form method="dialog"><button class="btn btn-quiet">Cancelar</button></form>
+  </dialog>
+  <dialog id="modalDetalle" class="evento-dialog" aria-labelledby="detalleTitulo">
+    <h2 id="detalleTitulo" tabindex="-1" autofocus></h2>
     <p id="detalleDescripcion"></p>
     <p id="detalleFecha"></p>
     <p id="detalleUbicacion"></p>
     <p id="detalleEstado"></p>
     <p id="detalleExtra"></p>
-    <button onclick="cerrarModal()">Cerrar</button>
-  </div>
-</div>
+    <section class="comments-section" aria-labelledby="tituloComentarios">
+      <h3 id="tituloComentarios">Comentarios del evento</h3>
+      <div id="detalleComentarios" class="stack"></div>
+    </section>
+    <form method="dialog"><button class="btn btn-primary">Cerrar detalle</button></form>
+  </dialog>
 
-<script>
-
-const API = "http://localhost:3000";
-
-// ================= USUARIO =================
-
-let rawUser = JSON.parse(localStorage.getItem("usuario"));
-
-let user = Array.isArray(rawUser) ? rawUser[0] : rawUser;
-
-if (!user || !user._id) {
-  alert("Error de sesión");
-  window.location.href = "index.html";
-}
-
-bienvenida.innerText =
-  "Bienvenido " + user.nombre + " (" + user.tipo + ")";
-
-// ================= NAV =================
-
-function irPerfil(){ window.location.href="perfil.html"; }
-function irCrearEvento(){ window.location.href="crear-evento.html"; }
-function irMural(){ window.location.href="mural.html"; }
-function irCupones(){ window.location.href="cupones.html"; }
-
-function logout(){
-  localStorage.removeItem("usuario");
-  window.location.href="index.html";
-}
-
-// ================= EVENTOS =================
-
-async function cargarEventos(){
-
-  const contenedor = document.getElementById("contenedorEventos");
-
-  try{
-
-    const res = await fetch(API + "/eventos");
-    const data = await res.json();
-
-    let misEventos = data.filter(e => e.usuario_id == user._id);
-
-    // 🔥 ORDEN
-    misEventos.sort((a,b)=> new Date(a.fecha)-new Date(b.fecha));
-
-    totalEventos.innerText = "📊 Total eventos: " + misEventos.length;
-
-    contenedor.innerHTML = "";
-
-    misEventos.forEach(e => {
-
-      const hoy = new Date();
-      const fechaEvento = new Date(e.fecha);
-
-      const diasRestantes = Math.ceil((fechaEvento - hoy)/(1000*60*60*24));
-
-      let estado = "Activo";
-      let clase = "activo";
-
-      if (fechaEvento < hoy){
-        estado="Finalizado"; clase="finalizado";
-      } else if (diasRestantes <= 2){
-        estado="Próximo"; clase="proximo";
-      }
-
-      const interesados = e.interesados || 0;
-      const notificaciones = e.notificaciones || 0;
-
-      // 🔥 IMPACTO
-      let impacto = "Bajo";
-      if (interesados > 50) impacto="Alto";
-      else if (interesados > 20) impacto="Medio";
-
-      const card = document.createElement("div");
-      card.className="card";
-
-      card.innerHTML=`
-        <h3>${e.titulo} ${e.destacado ? '<span class="destacado">Destacado</span>' : ''}</h3>
-        <p>${e.descripcion || ""}</p>
-
-        <p>📅 ${e.fecha} ${e.hora}</p>
-        <p>⏳ ${diasRestantes > 0 ? diasRestantes+" días restantes" : "Hoy o finalizado"}</p>
-
-        <p>👥 Interesados: ${interesados}</p>
-        <p>📢 Notificaciones: ${notificaciones}</p>
-        <p>📊 Impacto: ${impacto}</p>
-
-        <p class="${clase}">Estado: ${estado}</p>
-
-        <div class="acciones">
-          <button onclick="verDetalle(${JSON.stringify(e).replace(/"/g,'&quot;')})">Ver más</button>
-          <button onclick="impulsarEvento('${e._id}')">Impulsar</button>
-          <button onclick="duplicarEvento(${JSON.stringify(e).replace(/"/g,'&quot;')})">Duplicar</button>
-        </div>
-      `;
-
-      contenedor.appendChild(card);
-    });
-
-  }catch(err){
-    contenedor.innerHTML="<p>Error cargando eventos</p>";
-  }
-}
-
-// ================= DETALLE =================
-
-function verDetalle(e){
-
-  detalleTitulo.innerText = e.titulo;
-  detalleDescripcion.innerText = e.descripcion;
-  detalleFecha.innerText = "📅 "+e.fecha+" "+e.hora;
-  detalleUbicacion.innerText = "📍 "+(e.direccion || "No disponible");
-  detalleEstado.innerText = "Estado: "+(e.estado || "Activo");
-
-  detalleExtra.innerText =
-    "👥 "+(e.interesados||0)+
-    " | 📢 "+(e.notificaciones||0)+
-    " | 🏷 "+(e.etiquetas?.join(", ") || "N/A");
-
-  modalDetalle.style.display="flex";
-}
-
-function cerrarModal(){
-  modalDetalle.style.display="none";
-}
-
-// ================= IMPULSAR =================
-
-async function impulsarEvento(id){
-
-  await fetch(API+"/impulsar/"+id,{method:"POST"});
-  alert("Impulsado 🚀");
-}
-
-// ================= DUPLICAR =================
-
-async function duplicarEvento(e){
-
-  delete e._id;
-
-  await fetch(API+"/eventos",{
-    method:"POST",
-    headers:{"Content-Type":"application/json"},
-    body:JSON.stringify(e)
-  });
-
-  alert("Evento duplicado");
-  cargarEventos();
-}
-
-// ================= INIT =================
-
-cargarEventos();
-
-</script>
-
+  <dialog id="formularioPublicacion" class="formulario-publicacion" aria-labelledby="tituloFormularioPublicacion">
+    <header class="formulario-barra"><h2 id="tituloFormularioPublicacion">Crear publicación</h2><button class="btn btn-quiet" id="cerrarFormularioPublicacion" type="button" aria-label="Cerrar formulario">✕</button></header>
+    <p id="estadoFormularioPublicacion" role="status" hidden></p>
+    <iframe id="contenidoFormularioPublicacion" title="Formulario de publicación"></iframe>
+  </dialog>
+  <script src="api-panel.js"></script>
+<script src="conexion-panel.js"></script>
+<script src="operaciones-panel.js"></script>
+  <script src="fechas-estados.js"></script>
+<script src="panel-inicio.js"></script>
 </body>
 </html>
