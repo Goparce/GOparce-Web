@@ -22,6 +22,7 @@ const fechasEstados = require("./fechas-estados");
 const informePublicaciones = require("./informe-publicaciones");
 const canjesQR = require("./canjes-qr");
 const app = express();
+let institucional;
 app.use(cors());
 app.use(express.json({ limit: "2mb" }));
 // Respuestas comprensibles incluso cuando el JSON falla antes de llegar a la ruta.
@@ -33,7 +34,7 @@ app.use((error, req, res, next) => {
 app.use((req, res, next) => {
   if (["POST", "PUT", "PATCH"].includes(req.method)) {
     if (req.body === undefined) req.body = {};
-    if (req.body === null || Array.isArray(req.body)) return res.status(400).json({ error: "Envía los campos del formulario como un objeto" });
+    if (!Buffer.isBuffer(req.body) && (req.body === null || Array.isArray(req.body))) return res.status(400).json({ error: "Envía los campos del formulario como un objeto" });
   }
   return next();
 });
@@ -1539,6 +1540,8 @@ app.get("/eventos/:eventoId/comentarios/:comentarioId/fotos/:fotoId", async (req
 // REGISTRO: el rol permitido lo fija la ruta, nunca un dato de plataforma del cliente.
 function registrar(tiposPermitidos) {
   return async (req, res) => {
+    let reservaBeta = null;
+    let usuarioBeta = null;
     try {
       const { password } = req.body;
       const { nombre, apellido, celular } = datosRegistro(req.body);
@@ -1587,6 +1590,7 @@ function registrar(tiposPermitidos) {
       if (await Usuario.findOne({ celular }))
         return res.status(400).json({ error: "Celular ya registrado" });
 
+      reservaBeta = await institucional.beta.reservar(req, correo);
       const passwordHash = await bcrypt.hash(password, 12);
       const nuevo = new Usuario({
         ...datosRegistro(req.body),
@@ -1605,6 +1609,7 @@ function registrar(tiposPermitidos) {
       });
 
       await nuevo.save();
+      usuarioBeta = nuevo._id;
       if (gustos.length) {
         try {
           await PreferenciaUsuario.create({
@@ -1617,6 +1622,8 @@ function registrar(tiposPermitidos) {
           throw error;
         }
       }
+      await institucional.beta.finalizar(reservaBeta, nuevo._id);
+      usuarioBeta = null;
       return res.json({
         ...usuarioSeguro(nuevo),
         usuarioId: String(nuevo._id),
@@ -1624,7 +1631,10 @@ function registrar(tiposPermitidos) {
         gustos
       });
     } catch (err) {
-      console.log("❌ ERROR REGISTRO:", err);
+      if (usuarioBeta) { await PreferenciaUsuario.deleteOne({usuario_id:usuarioBeta}).catch(()=>{}); await Usuario.deleteOne({_id:usuarioBeta}).catch(()=>{}); }
+      await institucional.beta.liberar(reservaBeta).catch(()=>{});
+      if (err.status) return res.status(err.status).json({error:err.message});
+      console.log("❌ ERROR REGISTRO:", err.name);
       return res.status(500).json({ error: "Error guardando usuario" });
     }
   };
@@ -1649,9 +1659,11 @@ function iniciarSesion(tiposPermitidos) {
       if (!valido) return res.status(401).json({ error: "Credenciales incorrectas" });
       if (!tiposPermitidos.includes(String(usuario.tipo || "").toLowerCase()))
         return res.status(403).json({ error: "Esta cuenta no corresponde a esta aplicación" });
+      await institucional.beta.acceso(req, usuario.tipo);
       return res.json({ ...usuarioSeguro(usuario), token: crearToken(usuario) });
     } catch (error) {
-      console.error("ERROR LOGIN:", error);
+      if (error.status) return res.status(error.status).json({error:error.message});
+      console.error("ERROR LOGIN:", error.name);
       return res.status(500).json({ error: "Error en login" });
     }
   };
@@ -4121,8 +4133,18 @@ app.get("/canjear-cupon", (req, res) => {
   res.sendFile("canjear-cupon.html", { root: path.join(__dirname, "../panel"), dotfiles: "deny" });
 });
 
+// ================= WEB INSTITUCIONAL =================
+institucional = require('./web-institucional')(app, {mongoose, Categoria, exigirPermisoAdmin});
+// Rutas lógicas explícitas: no se acepta un campo de canal proporcionado por el cliente.
+app.post('/web-cuentas/login/entidad', iniciarSesion(['negocio','organizacion']));
+app.post('/web-cuentas/registro/entidad', registrar(['negocio','organizacion']));
+app.post('/web-cuentas/login/turista', iniciarSesion(['usuario']));
+app.post('/web-cuentas/registro/turista', registrar(['usuario']));
+require('./web-rutas')(app, institucional);
+
 // ================= SERVER =================
 const recursosPanel = new Set([
+  "/web.html", "/admin-web.html", "/admin-crm.html", "/admin-beta.html",
   "/admin-entidades.html", "/admin-identidad.html", "/admin-impulsos-notificaciones.html", "/admin-login.html", "/admin-moderacion.html", "/admin-planes.html", "/admin-publicaciones.html", "/admin-puntos-beneficios.html", "/admin-puntos.html", "/admin-recompensas.html", "/admin-usuarios.html", "/admin.html",
   "/", "/index.html", "/login.html", "/registro.html", "/recuperar.html", "/identidad.html",
   "/panel.html", "/crear-evento.html", "/mural.html", "/cupones.html", "/perfil.html",
@@ -4133,6 +4155,8 @@ const recursosPanel = new Set([
 ]);
 const servirPanel = express.static(path.join(__dirname, "../panel"), { dotfiles: "deny" });
 app.use("/panel", (req, res, next) => {
+  if (req.path.startsWith("/landing/")) return servirPanel(req,res,next);
+  res.set("X-Robots-Tag", "noindex, nofollow");
   if (!recursosPanel.has(req.path)) return res.status(404).end();
   servirPanel(req, res, next);
 });
@@ -4141,6 +4165,8 @@ const reportesComentarios = require("./comentarios-entidad").instalar(app, {
   mongoose, Evento, ComentarioEvento, Usuario, autenticarEntidad, exigirIdentidad, exigirPermisoAdmin
 });
 
-app.listen(PORT, () => {
+if (require.main === module) app.listen(PORT, () => {
 console.log("🚀 Servidor corriendo en http://localhost:" + PORT);
 });
+
+module.exports = { app, institucional };

@@ -95,7 +95,7 @@
 
     <p class="login-register">¿Ya tienes cuenta? <a href="login.html">Inicia sesión</a></p>
   </main>
-  <script src="api-panel.js"></script>
+  <script src="api-panel.js"></script><script src="landing/invitacion.js"></script>
 <script>
     const API = API_PANEL;
     const buscar = id => document.getElementById(id);
@@ -187,10 +187,10 @@
       errorSeguridad.textContent = "";
       let creada = false;
       try {
-        const respuesta = await fetch(API + "/registro/entidad", {
+        const respuesta = await fetch(API + "/web-cuentas/registro/entidad", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ...datosCuenta, informacionEntidad: datosEntidad, password }),
+          body: JSON.stringify({ ...datosCuenta, informacionEntidad: datosEntidad, password, invitacion: window.GPInvitacion || "" }),
           signal: AbortSignal.timeout(20000)
         });
         const { token, ...usuario } = await respuesta.json();

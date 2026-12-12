@@ -76,7 +76,7 @@
       ingresar.textContent = "Iniciando sesión…";
       let sesionIniciada = false;
       try {
-        const respuesta = await fetch(API + "/login/entidad", {
+        const respuesta = await fetch(API + "/web-cuentas/login/entidad", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ correo: correo.value.trim(), password: clave.value })
