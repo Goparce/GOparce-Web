@@ -2,6 +2,9 @@
   "use strict";
   let sesion = null;
   const accesos = {
+    "admin-web.html": ["web:leer"],
+    "admin-crm.html": ["crm:leer"],
+    "admin-beta.html": ["beta:leer"],
     "admin-planes.html": ["planes:leer"],
     "admin-entidades.html": ["planes:leer"],
     "admin-impulsos-notificaciones.html": ["estadisticas:leer"],

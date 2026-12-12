@@ -1,0 +1,11 @@
+
+# Dependencias y datos privados locales
+node_modules/
+.env
+.env.*
+!.env.example
+*.log
+coverage/
+# No versionar exportaciones con datos personales ni respaldos de bases.
+exportaciones-crm/
+backups/
